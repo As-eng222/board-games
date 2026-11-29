@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ボードゲームアプリ</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <h1>ボードゲームアプリ</h1>
+  </header>
+
+  <main>
+    <!-- ゲームの一覧（app.js が中身を作る） -->
+    <section id="menu">
+      <h2>あそぶゲームをえらんでね</h2>
+      <ul id="game-list"></ul>
+    </section>
+
+    <!-- ゲームを遊ぶ場所（最初はかくしておく） -->
+    <section id="play" hidden>
+      <button id="back-button" class="small-button">← 一覧にもどる</button>
+      <h2 id="game-title"></h2>
+      <div id="game-area"></div>
+    </section>
+  </main>
+
+  <!--
+    読み込む順番が大事。
+    1. common.js … GAMES（ゲームの入れ物）を作る
+    2. games/*.js … それぞれのゲームが GAMES に自分を登録する
+    3. app.js    … 登録されたゲームを一覧に並べる
+    ゲームを足したら、2 のところに <script> を1行足す。
+  -->
+  <script src="common.js"></script>
+  <script src="games/kabuse-sanmoku.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
