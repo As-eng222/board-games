@@ -3,6 +3,11 @@
 // 大きいコマで小さいコマをかぶせられる三目並べ。
 // ゲームの流れはいつも同じ:
 //   クリックされる → 状態（state）を変える → render() で画面を全部描き直す
+//
+// このファイルは3つの部分に分かれている。
+//   1. ルール   … 盤のデータだけを相手にする関数（画面のことは知らない）
+//   2. CP       … ルールの関数を使って、コンピュータの手を決める
+//   3. 画面     … クリックを受け取って、ルールを呼んで、描き直す
 
 (function () {
   // (function () { ... })() は「このファイルの中だけの部屋」を作る書き方。
@@ -12,6 +17,16 @@
   const PLAYER_NAMES = ["赤", "青"];
   const PLAYER_CLASSES = ["red", "blue"];
   const SIZE_NAMES = { 1: "小", 2: "中", 3: "大" };
+
+  // 遊び方のモード。depth は CP が何手先まで読むか（0 はランダム）
+  const MODES = {
+    pvp: { label: "2人で遊ぶ", cpu: false },
+    easy: { label: "CP 弱い", cpu: true, depth: 0 },
+    normal: { label: "CP 普通", cpu: true, depth: 2 },
+    hard: { label: "CP 強い", cpu: true, depth: 4 },
+  };
+  const CPU_PLAYER = 1; // CP は青。人は赤
+  const CPU_WAIT = 2000; // CP が打つまで待つ時間（ミリ秒。2000 = 2秒）
 
   // 縦・横・斜めの8通りの並び。[行, 列] の組を3つずつ。
   const LINES = [
@@ -25,21 +40,20 @@
     [[0, 2], [1, 1], [2, 0]], // 斜め（／）
   ];
 
-  let state; // ゲームの状態。newGame() で中身を作る
-  let firstPlayer = 0; // 先手。「もう一回」のたびに交代する
-  let area; // 遊ぶ場所の <div>
+  // =====================================================================
+  // 1. ルール
+  //    「局面（pos）」= 盤・手元・だれの番か。
+  //    ここの関数は pos を受け取るだけで、画面も state もさわらない。
+  //    だから CP が「ためしに打ってみる」ときにも、そのまま使える。
+  // =====================================================================
 
-  // ---------- 状態を作る ----------
-
-  // 新しいゲームの状態を作る。
+  // 最初の局面。
   // Python で書くと:
-  //   state = {
-  //       "board": [[[] for c in range(3)] for r in range(3)],
-  //       "hands": [[1, 1, 2, 2, 3, 3], [1, 1, 2, 2, 3, 3]],
-  //       ...
-  //   }
-  function newGame() {
-    state = {
+  //   {"board": [[[] for c in range(3)] for r in range(3)],
+  //    "hands": [[1, 1, 2, 2, 3, 3], [1, 1, 2, 2, 3, 3]],
+  //    "current": first}
+  function newPosition(first) {
+    return {
       // board[行][列] はそのマスに重なっているコマのリスト（下から順）。
       // コマは { player: 0 か 1, size: 1〜3 }
       board: [
@@ -47,25 +61,37 @@
         [[], [], []],
         [[], [], []],
       ],
-      // 手元のコマの大きさ。0 が赤、1 が青
       hands: [
         [1, 1, 2, 2, 3, 3],
         [1, 1, 2, 2, 3, 3],
       ],
-      current: firstPlayer, // 今だれの番か
-      selected: null, // 選んでいるコマ。{ from: "hand", size } か { from: "board", row, col }
-      winner: null, // 勝った人（0 か 1）。引き分けは "draw"
-      winLine: null, // そろった並び（光らせる用）
-      message: "", // 勝ち負けの理由
+      current: first, // 今だれの番か（0 が赤、1 が青）
     };
   }
 
-  // ---------- 小さな道具 ----------
+  // 局面のコピーを作る。元の局面は書きかえない。
+  // Python の copy.deepcopy(pos) と同じ役目。
+  // コマ（{player, size}）は書きかえないので、リストだけ新しくすれば十分。
+  function copyPosition(pos) {
+    return {
+      board: pos.board.map(function (row) {
+        return row.map(function (stack) {
+          return stack.slice(); // slice() = リストのコピー（Python の stack[:]）
+        });
+      }),
+      hands: [pos.hands[0].slice(), pos.hands[1].slice()],
+      current: pos.current,
+    };
+  }
+
+  function other(player) {
+    return 1 - player;
+  }
 
   // マスのいちばん上のコマ。空なら null。
   // Python なら: return stack[-1] if stack else None
-  function topPiece(row, col) {
-    const stack = state.board[row][col];
+  function topPiece(pos, row, col) {
+    const stack = pos.board[row][col];
     if (stack.length === 0) {
       return null;
     }
@@ -73,17 +99,17 @@
   }
 
   // そのマスに size のコマを置けるか（空か、上のコマが小さければ置ける）
-  function canPlace(row, col, size) {
-    const top = topPiece(row, col);
+  function canPlace(pos, row, col, size) {
+    const top = topPiece(pos, row, col);
     return top === null || top.size < size;
   }
 
   // player の見えているコマが3つそろった並びを探す。なければ null
-  function findLine(player) {
+  function findLine(pos, player) {
     for (const line of LINES) {
       let count = 0;
       for (const [row, col] of line) {
-        const top = topPiece(row, col);
+        const top = topPiece(pos, row, col);
         if (top !== null && top.player === player) {
           count++;
         }
@@ -95,8 +121,258 @@
     return null;
   }
 
-  function other(player) {
-    return 1 - player;
+  // 今の番の人が打てる手を全部リストにする。
+  // 手の形:
+  //   手元から置く  { type: "hand", size, row, col }
+  //   盤で動かす    { type: "move", fromRow, fromCol, row, col }
+  function listMoves(pos) {
+    const me = pos.current;
+    const moves = [];
+
+    // 手元のコマ（同じ大きさは1回だけ調べればよい）
+    // new Set(...) は Python の set(...) と同じ。重なりを消す
+    const sizes = new Set(pos.hands[me]);
+    for (const size of sizes) {
+      for (let row = 0; row < 3; row++) {
+        for (let col = 0; col < 3; col++) {
+          if (canPlace(pos, row, col, size)) {
+            moves.push({ type: "hand", size: size, row: row, col: col });
+          }
+        }
+      }
+    }
+
+    // 盤の上の自分のコマ
+    for (let fromRow = 0; fromRow < 3; fromRow++) {
+      for (let fromCol = 0; fromCol < 3; fromCol++) {
+        const top = topPiece(pos, fromRow, fromCol);
+        if (top === null || top.player !== me) {
+          continue;
+        }
+        for (let row = 0; row < 3; row++) {
+          for (let col = 0; col < 3; col++) {
+            const same = row === fromRow && col === fromCol;
+            if (!same && canPlace(pos, row, col, top.size)) {
+              moves.push({ type: "move", fromRow: fromRow, fromCol: fromCol, row: row, col: col });
+            }
+          }
+        }
+      }
+    }
+    return moves;
+  }
+
+  // 手を打った「結果」を返す。元の pos は書きかえない。
+  // 返すもの:
+  //   pos     … 打ったあとの局面
+  //   winner  … 勝った人（0 か 1）。まだなら null
+  //   line    … そろった並び
+  //   reveal  … 下から相手の列が出てきて負けたら true
+  function applyMove(pos, move) {
+    const next = copyPosition(pos);
+    const me = next.current;
+
+    if (move.type === "hand") {
+      const hand = next.hands[me];
+      hand.splice(hand.indexOf(move.size), 1); // Python なら hand.remove(size)
+      next.board[move.row][move.col].push({ player: me, size: move.size });
+    } else {
+      const piece = next.board[move.fromRow][move.fromCol].pop(); // 持ち上げる
+      // 持ち上げた瞬間に、下から相手の列が出てきたら相手の勝ち
+      const revealed = findLine(next, other(me));
+      next.board[move.row][move.col].push(piece);
+      if (revealed !== null) {
+        return { pos: next, winner: other(me), line: revealed, reveal: true };
+      }
+    }
+
+    // 自分の列がそろったら自分の勝ち（相手も同時にそろっていても、動かした人の勝ち）
+    const myLine = findLine(next, me);
+    if (myLine !== null) {
+      return { pos: next, winner: me, line: myLine, reveal: false };
+    }
+
+    next.current = other(me);
+    return { pos: next, winner: null, line: null, reveal: false };
+  }
+
+  // =====================================================================
+  // 2. CP（コンピュータ）
+  // =====================================================================
+
+  const WIN_SCORE = 1000;
+
+  // 勝負がついていない局面の「よさ」を点数にする（cpu から見て）。
+  // 並びごとに、相手のコマがなく自分のコマだけがあればプラス、逆ならマイナス。
+  // 2つそろいかけている並びは大きく数える（1個→1点、2個→4点）。
+  function evaluate(pos, cpu) {
+    let score = 0;
+    for (const line of LINES) {
+      let mine = 0;
+      let theirs = 0;
+      for (const [row, col] of line) {
+        const top = topPiece(pos, row, col);
+        if (top === null) {
+          continue;
+        }
+        if (top.player === cpu) {
+          mine++;
+        } else {
+          theirs++;
+        }
+      }
+      if (theirs === 0) {
+        score += mine * mine;
+      }
+      if (mine === 0) {
+        score -= theirs * theirs;
+      }
+    }
+    return score;
+  }
+
+  // ミニマックス法（アルファベータ法つき）。
+  // 「CP は点数がいちばん高い手を、人はいちばん低い手を選ぶ」と考えて depth 手先まで読む。
+  // 自分で自分を呼ぶ関数（再帰）。
+  // alpha / beta は「これ以上読んでも結果が変わらない手」を省くための目印。
+  function minimax(pos, depth, alpha, beta, cpu) {
+    const moves = listMoves(pos);
+    if (moves.length === 0) {
+      // 打てる手がない人の負け
+      return pos.current === cpu ? -WIN_SCORE : WIN_SCORE;
+    }
+    if (depth === 0) {
+      return evaluate(pos, cpu);
+    }
+
+    const cpuTurn = pos.current === cpu;
+    let best = cpuTurn ? -Infinity : Infinity;
+
+    for (const move of moves) {
+      const result = applyMove(pos, move);
+      let score;
+      if (result.winner !== null) {
+        // 早く勝つほど・遅く負けるほどよい（depth が残っているほど早い）
+        score = result.winner === cpu ? WIN_SCORE + depth : -WIN_SCORE - depth;
+      } else {
+        score = minimax(result.pos, depth - 1, alpha, beta, cpu);
+      }
+
+      if (cpuTurn) {
+        best = Math.max(best, score); // Python の max(best, score)
+        alpha = Math.max(alpha, best);
+      } else {
+        best = Math.min(best, score);
+        beta = Math.min(beta, best);
+      }
+      if (alpha >= beta) {
+        break; // この先は読まなくても結果が変わらない
+      }
+    }
+    return best;
+  }
+
+  // リストからランダムに1つ選ぶ（Python の random.choice）
+  function randomChoice(list) {
+    return list[Math.floor(Math.random() * list.length)];
+  }
+
+  // CP の手を決める
+  function chooseCpuMove(pos, depth) {
+    const moves = listMoves(pos);
+    if (depth === 0) {
+      return randomChoice(moves);
+    }
+
+    // いちばん点数が高い手を集めて、その中からランダムに選ぶ（毎回同じ手にならないように）
+    let bestScore = -Infinity;
+    let bestMoves = [];
+    for (const move of moves) {
+      const result = applyMove(pos, move);
+      let score;
+      if (result.winner !== null) {
+        score = result.winner === pos.current ? WIN_SCORE + depth : -WIN_SCORE - depth;
+      } else {
+        score = minimax(result.pos, depth - 1, -Infinity, Infinity, pos.current);
+      }
+      if (score > bestScore) {
+        bestScore = score;
+        bestMoves = [move];
+      } else if (score === bestScore) {
+        bestMoves.push(move);
+      }
+    }
+    return randomChoice(bestMoves);
+  }
+
+  // =====================================================================
+  // 3. 画面
+  // =====================================================================
+
+  let state; // 画面の状態。newGame() で中身を作る
+  let modeKey = null; // 選んだモード（"pvp" / "easy" / "normal" / "hard"）。null ならモード選択画面
+  let firstPlayer = 0; // 先手。「もう一回」のたびに交代する
+  let gameCount = 0; // 何回目のゲームか（古い CP の予約を無視するのに使う）
+  let area; // 遊ぶ場所の <div>
+
+  function newGame() {
+    gameCount++;
+    state = {
+      pos: newPosition(firstPlayer), // 盤・手元・だれの番か
+      selected: null, // 選んでいるコマ。{ from: "hand", size } か { from: "board", row, col }
+      winner: null, // 勝った人（0 か 1）。引き分けは "draw"
+      winLine: null, // そろった並び（光らせる用）
+      message: "", // 勝ち負けの理由
+      lastMove: null, // 最後に打たれた手（どこからどこへ動いたか見せる用）
+    };
+    scheduleCpu();
+  }
+
+  function isCpuTurn() {
+    return MODES[modeKey].cpu && state.winner === null && state.pos.current === CPU_PLAYER;
+  }
+
+  // CP の番なら、2秒後に CP が打つように予約する。
+  // setTimeout(関数, ミリ秒) は「あとでこれを動かして」という予約。
+  // Python の time.sleep と違って、待っている間も画面は止まらない。
+  function scheduleCpu() {
+    if (!isCpuTurn()) {
+      return;
+    }
+    const thisGame = gameCount;
+    setTimeout(function () {
+      // 待っている間に「もう一回」や「一覧にもどる」が押されていたら何もしない
+      if (thisGame !== gameCount || !isCpuTurn()) {
+        return;
+      }
+      const move = chooseCpuMove(state.pos, MODES[modeKey].depth);
+      doMove(move);
+      render();
+    }, CPU_WAIT);
+  }
+
+  // 手を打って、画面の状態を進める（人も CP もここを通る）
+  function doMove(move) {
+    const result = applyMove(state.pos, move);
+    state.pos = result.pos;
+    state.selected = null;
+    state.lastMove = move;
+
+    if (result.winner !== null) {
+      let message = "3つそろった！";
+      if (result.reveal) {
+        message = "コマを動かしたら、下から相手の列が出てきた！";
+      }
+      endGame(result.winner, result.line, message);
+      return;
+    }
+
+    // 次の人が打てる手がなければ、その人の負け（めったにない）
+    if (listMoves(state.pos).length === 0) {
+      endGame(other(state.pos.current), null, "相手が打てる手がなくなった！");
+      return;
+    }
+    scheduleCpu();
   }
 
   function endGame(winner, line, message) {
@@ -110,8 +386,8 @@
 
   // 手元のコマをクリックした
   function clickHand(player, size) {
-    if (state.winner !== null || player !== state.current) {
-      return;
+    if (state.winner !== null || isCpuTurn() || player !== state.pos.current) {
+      return; // 勝負がついた・CP の番・自分のコマじゃない → 何もしない
     }
     const s = state.selected;
     if (s && s.from === "hand" && s.size === size) {
@@ -124,15 +400,15 @@
 
   // 盤のマスをクリックした
   function clickCell(row, col) {
-    if (state.winner !== null) {
+    if (state.winner !== null || isCpuTurn()) {
       return;
     }
     const s = state.selected;
-    const top = topPiece(row, col);
+    const top = topPiece(state.pos, row, col);
 
     // 1) まだ何も選んでいない → 自分のコマなら「動かすコマ」として選ぶ
     if (s === null) {
-      if (top !== null && top.player === state.current) {
+      if (top !== null && top.player === state.pos.current) {
         state.selected = { from: "board", row: row, col: col };
       }
       render();
@@ -146,66 +422,37 @@
       return;
     }
 
-    // 3) 置く場所として使う
+    // 3) 置く場所として使う。置けないマスなら何もしない
+    let move;
+    let size;
     if (s.from === "hand") {
-      placeFromHand(row, col, s.size);
+      size = s.size;
+      move = { type: "hand", size: size, row: row, col: col };
     } else {
-      moveOnBoard(s.row, s.col, row, col);
+      size = topPiece(state.pos, s.row, s.col).size;
+      move = { type: "move", fromRow: s.row, fromCol: s.col, row: row, col: col };
+    }
+    if (canPlace(state.pos, row, col, size)) {
+      doMove(move);
     }
     render();
   }
 
-  // 手元のコマを置く（空いているマスか、小さいコマの上）
-  function placeFromHand(row, col, size) {
-    if (!canPlace(row, col, size)) {
-      return; // 置けないマスは何もしない
-    }
-    const hand = state.hands[state.current];
-    hand.splice(hand.indexOf(size), 1); // 手元から1つ取りのぞく（Python なら hand.remove(size)）
-    state.board[row][col].push({ player: state.current, size: size }); // Python なら append
-    afterMove();
-  }
-
-  // 盤のコマを別のマスへ動かす
-  function moveOnBoard(fromRow, fromCol, toRow, toCol) {
-    const piece = topPiece(fromRow, fromCol);
-    if (!canPlace(toRow, toCol, piece.size)) {
-      return;
-    }
-    state.board[fromRow][fromCol].pop(); // 持ち上げる（Python も pop）
-
-    // 持ち上げた瞬間に、下から相手の列が出てきたら相手の勝ち
-    const revealed = findLine(other(state.current));
-    state.board[toRow][toCol].push(piece);
-    if (revealed !== null) {
-      endGame(other(state.current), revealed, "コマを動かしたら、下から相手の列が出てきた！");
-      return;
-    }
-    afterMove();
-  }
-
-  // 置いた・動かしたあとの判定と、番の交代
-  function afterMove() {
-    // 自分の列がそろったら自分の勝ち（相手も同時にそろっていても、動かした人の勝ち）
-    const myLine = findLine(state.current);
-    if (myLine !== null) {
-      endGame(state.current, myLine, "3つそろった！");
-      return;
-    }
-    state.selected = null;
-    state.current = other(state.current);
-  }
-
   function resign() {
-    const name = PLAYER_NAMES[state.current];
+    // CP 戦で投了するのは人（赤）
+    let loser = state.pos.current;
+    if (MODES[modeKey].cpu) {
+      loser = other(CPU_PLAYER);
+    }
+    const name = PLAYER_NAMES[loser];
     if (confirm(name + "が投了（降参）しますか？")) {
-      endGame(other(state.current), null, name + "が投了しました");
+      endGame(other(loser), null, name + "が投了しました");
       render();
     }
   }
 
   function draw() {
-    if (confirm("2人とも引き分けでいいですか？")) {
+    if (confirm("引き分けにしますか？")) {
       endGame("draw", null, "");
       render();
     }
@@ -217,6 +464,19 @@
     render();
   }
 
+  function chooseMode(key) {
+    modeKey = key;
+    firstPlayer = 0;
+    newGame();
+    render();
+  }
+
+  function backToModes() {
+    gameCount++; // 予約中の CP の手を無効にする
+    modeKey = null;
+    render();
+  }
+
   // ---------- 画面を描く ----------
 
   // コマの丸を作る。<div class="piece red size-3"></div> のようになる
@@ -224,7 +484,7 @@
     return makeElement("div", "piece " + PLAYER_CLASSES[piece.player] + " size-" + piece.size);
   }
 
-  // 並びの中にこのマスが入っているか（勝った列を光らせる用）
+  // 並び（[行, 列] のリスト）の中にこのマスが入っているか
   function inLine(line, row, col) {
     if (line === null) {
       return false;
@@ -234,21 +494,28 @@
     });
   }
 
+  function playerLabel(player) {
+    if (MODES[modeKey].cpu && player === CPU_PLAYER) {
+      return PLAYER_NAMES[player] + "（CP）";
+    }
+    return PLAYER_NAMES[player];
+  }
+
   // 手元のコマの列を作る
   function renderHand(player) {
     const box = makeElement("div", "hand " + PLAYER_CLASSES[player]);
-    if (player === state.current && state.winner === null) {
+    if (player === state.pos.current && state.winner === null) {
       box.classList.add("active");
     }
-    box.appendChild(makeElement("div", "hand-label", PLAYER_NAMES[player] + "の手元"));
+    box.appendChild(makeElement("div", "hand-label", playerLabel(player) + "の手元"));
 
     const pieces = makeElement("div", "hand-pieces");
-    for (const size of state.hands[player]) {
+    for (const size of state.pos.hands[player]) {
       const button = makeElement("button", "hand-slot");
       button.title = SIZE_NAMES[size];
       button.appendChild(makePiece({ player: player, size: size }));
       const s = state.selected;
-      if (player === state.current && s && s.from === "hand" && s.size === size) {
+      if (player === state.pos.current && s && s.from === "hand" && s.size === size) {
         button.classList.add("selected");
       }
       button.addEventListener("click", function () {
@@ -260,27 +527,57 @@
     return box;
   }
 
-  // 盤を作る
+  // 1つのマスを作る
+  function renderCell(row, col) {
+    const cell = makeElement("button", "cell");
+    const stack = state.pos.board[row][col];
+
+    if (state.winner !== null) {
+      // 勝負がついたら、重なっている下のコマも全部見せる。
+      // 大きいコマ（上）から先に描くと、小さいコマ（下）が内側に重なって的のように見える。
+      // Python なら for piece in reversed(stack):
+      for (let i = stack.length - 1; i >= 0; i--) {
+        cell.appendChild(makePiece(stack[i]));
+      }
+      if (stack.length >= 2) {
+        cell.appendChild(makeElement("span", "stack-count", stack.length + "個"));
+      }
+    } else if (stack.length > 0) {
+      cell.appendChild(makePiece(stack[stack.length - 1]));
+    }
+
+    const s = state.selected;
+    if (s && s.from === "board" && s.row === row && s.col === col) {
+      cell.classList.add("selected");
+    }
+    if (inLine(state.winLine, row, col)) {
+      cell.classList.add("win");
+    }
+    // 最後の手: 置いた・動かした先と、動かす前の場所に印をつける
+    const last = state.lastMove;
+    if (last !== null) {
+      if (last.row === row && last.col === col) {
+        cell.classList.add("last-to");
+      }
+      if (last.type === "move" && last.fromRow === row && last.fromCol === col) {
+        cell.classList.add("last-from");
+      }
+    }
+
+    cell.addEventListener("click", function () {
+      clickCell(row, col);
+    });
+    return cell;
+  }
+
   function renderBoard() {
     const board = makeElement("div", "board");
+    if (state.winner !== null) {
+      board.classList.add("finished");
+    }
     for (let row = 0; row < 3; row++) {
       for (let col = 0; col < 3; col++) {
-        const cell = makeElement("button", "cell");
-        const top = topPiece(row, col);
-        if (top !== null) {
-          cell.appendChild(makePiece(top));
-        }
-        const s = state.selected;
-        if (s && s.from === "board" && s.row === row && s.col === col) {
-          cell.classList.add("selected");
-        }
-        if (inLine(state.winLine, row, col)) {
-          cell.classList.add("win");
-        }
-        cell.addEventListener("click", function () {
-          clickCell(row, col);
-        });
-        board.appendChild(cell);
+        board.appendChild(renderCell(row, col));
       }
     }
     return board;
@@ -292,15 +589,18 @@
     if (state.winner === "draw") {
       status.textContent = "引き分け！";
     } else if (state.winner !== null) {
-      status.textContent = PLAYER_NAMES[state.winner] + "の勝ち！ " + state.message;
+      status.textContent = playerLabel(state.winner) + "の勝ち！ " + state.message;
       status.classList.add(PLAYER_CLASSES[state.winner]);
+    } else if (isCpuTurn()) {
+      status.textContent = playerLabel(CPU_PLAYER) + "が考え中…";
+      status.classList.add(PLAYER_CLASSES[CPU_PLAYER]);
     } else {
       let hint = "コマを選んでね";
       if (state.selected !== null) {
         hint = "置くマスを選んでね";
       }
-      status.textContent = PLAYER_NAMES[state.current] + "の番です（" + hint + "）";
-      status.classList.add(PLAYER_CLASSES[state.current]);
+      status.textContent = playerLabel(state.pos.current) + "の番です（" + hint + "）";
+      status.classList.add(PLAYER_CLASSES[state.pos.current]);
     }
     return status;
   }
@@ -320,24 +620,51 @@
       againButton.addEventListener("click", playAgain);
       buttons.appendChild(againButton);
     }
+    const modeButton = makeElement("button", "small-button", "モードを変える");
+    modeButton.addEventListener("click", backToModes);
+    buttons.appendChild(modeButton);
     return buttons;
   }
 
-  // 画面を全部消して、state のとおりに描き直す
-  function render() {
-    area.innerHTML = "";
-    area.appendChild(renderStatus());
-    area.appendChild(renderHand(1));
-    area.appendChild(renderBoard());
-    area.appendChild(renderHand(0));
-    area.appendChild(renderButtons());
-
+  function renderHowToPlay() {
     const rules = makeElement("details", "how-to-play");
     rules.appendChild(makeElement("summary", "", "遊び方"));
     const body = makeElement("div");
     body.innerHTML = HOW_TO_PLAY;
     rules.appendChild(body);
-    area.appendChild(rules);
+    return rules;
+  }
+
+  // 始める前のモード選択画面
+  function renderModeSelect() {
+    area.appendChild(makeElement("p", "status", "どうやって遊ぶ？"));
+    const box = makeElement("div", "mode-select");
+    // Object.keys(MODES) は Python の MODES.keys()
+    for (const key of Object.keys(MODES)) {
+      const button = makeElement("button", "big-button", MODES[key].label);
+      button.addEventListener("click", function () {
+        chooseMode(key);
+      });
+      box.appendChild(button);
+    }
+    area.appendChild(box);
+    area.appendChild(makeElement("p", "mode-note", "CP と遊ぶときは、あなたが赤・CP が青。先手は1回ごとに交代します。"));
+    area.appendChild(renderHowToPlay());
+  }
+
+  // 画面を全部消して、state のとおりに描き直す
+  function render() {
+    area.innerHTML = "";
+    if (modeKey === null) {
+      renderModeSelect();
+      return;
+    }
+    area.appendChild(renderStatus());
+    area.appendChild(renderHand(1));
+    area.appendChild(renderBoard());
+    area.appendChild(renderHand(0));
+    area.appendChild(renderButtons());
+    area.appendChild(renderHowToPlay());
   }
 
   const HOW_TO_PLAY = `
@@ -354,10 +681,12 @@
       <li>コマを動かして下から相手の列が出てきたら、そのとき相手の勝ち（動かした先で自分がそろっても助からない）</li>
       <li>1手で自分と相手の列が同時にそろったら、動かした人の勝ち</li>
       <li>持ち上げたコマを同じマスにもどすことはできない</li>
-      <li>引き分けは自動では決まらない。2人で決めたら「引き分けにする」を押す</li>
+      <li>打てる手がなくなったら負け（めったにない）</li>
+      <li>引き分けは自動では決まらない。決めたら「引き分けにする」を押す</li>
       <li>降参するときは「投了する」を押す。相手の勝ちになる</li>
       <li>先手は、1回目は赤。「もう一回あそぶ」のたびに交代する</li>
     </ul>
+    <p>見方: 黄色い枠＝最後に置いた場所、点線＝最後に動かす前の場所。勝負がつくと、重なっていた下のコマも的のように見える。</p>
   `;
 
   // ---------- GAMES に登録する ----------
@@ -365,13 +694,11 @@
     id: "kabuse-sanmoku",
     name: "かぶせ三目",
     players: 2,
-    description: "大きいコマで小さいコマをかぶせられる三目並べ",
+    description: "大きいコマで小さいコマをかぶせられる三目並べ。CP とも遊べる",
     howToPlay: HOW_TO_PLAY,
     start: function (gameArea) {
       area = gameArea;
-      firstPlayer = 0;
-      newGame();
-      render();
+      backToModes(); // まずモード選択画面を出す
     },
   });
 })();

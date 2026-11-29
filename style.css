@@ -132,6 +132,7 @@ button {
   align-items: center;
   justify-content: center;
   padding: 0;
+  position: relative; /* 中のコマを重ねるための基準 */
 }
 
 .cell.selected,
@@ -141,6 +142,34 @@ button {
 
 .cell.win {
   background: #fff1a8;
+}
+
+/* 最後に置いた場所（黄色い枠）と、動かす前の場所（点線） */
+.cell.last-to {
+  box-shadow: inset 0 0 0 3px #f2b705;
+}
+
+.cell.last-from {
+  box-shadow: inset 0 0 0 3px #b9a58a;
+  outline: 2px dashed #8a7155;
+  outline-offset: -8px;
+}
+
+/* 勝負がついたら、マスの中のコマを全部まん中に重ねる（的のように見える） */
+.board.finished .piece {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.stack-count {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  font-size: 0.8rem;
+  font-weight: bold;
+  color: #5b4636;
 }
 
 /* ---------- コマ（大きさの違う丸） ---------- */
@@ -208,6 +237,26 @@ button {
   justify-content: center;
   border-radius: 8px;
   padding: 0;
+}
+
+/* ---------- モード選択 ---------- */
+
+.mode-select {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0;
+}
+
+.mode-select .big-button {
+  width: 220px;
+}
+
+.mode-note {
+  text-align: center;
+  color: #777;
+  font-size: 0.9rem;
 }
 
 /* ---------- 遊び方 ---------- */
