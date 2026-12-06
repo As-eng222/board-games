@@ -28,17 +28,35 @@
   const CPU_PLAYER = 1; // CP は青。人は赤
   const CPU_WAIT = 2000; // CP が打つまで待つ時間（ミリ秒。2000 = 2秒）
 
-  // 縦・横・斜めの8通りの並び。[行, 列] の組を3つずつ。
-  const LINES = [
-    [[0, 0], [0, 1], [0, 2]], // 横（上）
-    [[1, 0], [1, 1], [1, 2]], // 横（まん中）
-    [[2, 0], [2, 1], [2, 2]], // 横（下）
-    [[0, 0], [1, 0], [2, 0]], // 縦（左）
-    [[0, 1], [1, 1], [2, 1]], // 縦（まん中）
-    [[0, 2], [1, 2], [2, 2]], // 縦（右）
-    [[0, 0], [1, 1], [2, 2]], // 斜め（＼）
-    [[0, 2], [1, 1], [2, 0]], // 斜め（／）
-  ];
+  // 遊び方の種類（始める前に選ぶ）
+  //   N    … 盤の大きさ（3 なら 3×3 で3つそろえる、4 なら 4×4 で4つそろえる）
+  //   EACH … 大・中・小を何個ずつ持つか
+  let N = 3;
+  let EACH = 2;
+  let LINES = makeLines(3);
+
+  // 縦・横・斜めの並びを全部作る。[行, 列] の組を N 個ずつ。
+  // 3×3 なら8通り、4×4 なら10通り。
+  function makeLines(n) {
+    const lines = [];
+    for (let i = 0; i < n; i++) {
+      const row = [];
+      const col = [];
+      for (let j = 0; j < n; j++) {
+        row.push([i, j]); // 横
+        col.push([j, i]); // 縦
+      }
+      lines.push(row, col);
+    }
+    const down = [];
+    const up = [];
+    for (let j = 0; j < n; j++) {
+      down.push([j, j]); // 斜め（＼）
+      up.push([j, n - 1 - j]); // 斜め（／）
+    }
+    lines.push(down, up);
+    return lines;
+  }
 
   // =====================================================================
   // 1. ルール
@@ -53,18 +71,21 @@
   //    "hands": [[1, 1, 2, 2, 3, 3], [1, 1, 2, 2, 3, 3]],
   //    "current": first}
   function newPosition(first) {
+    const board = [];
+    for (let r = 0; r < N; r++) {
+      const row = [];
+      for (let c = 0; c < N; c++) row.push([]);
+      board.push(row);
+    }
+    const hand = [];
+    for (let size = 1; size <= 3; size++) {
+      for (let k = 0; k < EACH; k++) hand.push(size);
+    }
     return {
       // board[行][列] はそのマスに重なっているコマのリスト（下から順）。
       // コマは { player: 0 か 1, size: 1〜3 }
-      board: [
-        [[], [], []],
-        [[], [], []],
-        [[], [], []],
-      ],
-      hands: [
-        [1, 1, 2, 2, 3, 3],
-        [1, 1, 2, 2, 3, 3],
-      ],
+      board: board,
+      hands: [hand.slice(), hand.slice()],
       current: first, // 今だれの番か（0 が赤、1 が青）
     };
   }
@@ -114,7 +135,7 @@
           count++;
         }
       }
-      if (count === 3) {
+      if (count === N) {
         return line;
       }
     }
@@ -133,8 +154,8 @@
     // new Set(...) は Python の set(...) と同じ。重なりを消す
     const sizes = new Set(pos.hands[me]);
     for (const size of sizes) {
-      for (let row = 0; row < 3; row++) {
-        for (let col = 0; col < 3; col++) {
+      for (let row = 0; row < N; row++) {
+        for (let col = 0; col < N; col++) {
           if (canPlace(pos, row, col, size)) {
             moves.push({ type: "hand", size: size, row: row, col: col });
           }
@@ -143,14 +164,14 @@
     }
 
     // 盤の上の自分のコマ
-    for (let fromRow = 0; fromRow < 3; fromRow++) {
-      for (let fromCol = 0; fromCol < 3; fromCol++) {
+    for (let fromRow = 0; fromRow < N; fromRow++) {
+      for (let fromCol = 0; fromCol < N; fromCol++) {
         const top = topPiece(pos, fromRow, fromCol);
         if (top === null || top.player !== me) {
           continue;
         }
-        for (let row = 0; row < 3; row++) {
-          for (let col = 0; col < 3; col++) {
+        for (let row = 0; row < N; row++) {
+          for (let col = 0; col < N; col++) {
             const same = row === fromRow && col === fromCol;
             if (!same && canPlace(pos, row, col, top.size)) {
               moves.push({ type: "move", fromRow: fromRow, fromCol: fromCol, row: row, col: col });
@@ -345,7 +366,9 @@
       if (thisGame !== gameCount || !isCpuTurn()) {
         return;
       }
-      const move = chooseCpuMove(state.pos, MODES[modeKey].depth);
+      // 4×4 は手の数が多くて考えるのに時間がかかるので、1手浅く読む
+      const depth = MODES[modeKey].depth - (N === 4 && MODES[modeKey].depth > 0 ? 1 : 0);
+      const move = chooseCpuMove(state.pos, depth);
       doMove(move);
       render();
     }, CPU_WAIT);
@@ -359,7 +382,7 @@
     state.lastMove = move;
 
     if (result.winner !== null) {
-      let message = "3つそろった！";
+      let message = N + "つそろった！";
       if (result.reveal) {
         message = "コマを動かしたら、下から相手の列が出てきた！";
       }
@@ -582,8 +605,9 @@
     if (state.winner !== null) {
       board.classList.add("finished");
     }
-    for (let row = 0; row < 3; row++) {
-      for (let col = 0; col < 3; col++) {
+    board.style.gridTemplateColumns = "repeat(" + N + ", 1fr)";
+    for (let row = 0; row < N; row++) {
+      for (let col = 0; col < N; col++) {
         board.appendChild(renderCell(row, col));
       }
     }
@@ -643,7 +667,37 @@
   }
 
   // 始める前のモード選択画面
+  // 盤の大きさ・コマの数を選ぶボタン
+  function renderVariantSelect() {
+    const box = makeElement("div", "variant-select");
+    const choices = [
+      { label: "盤", key: "N", values: [[3, "3×3（3つそろえる）"], [4, "4×4（4つそろえる）"]] },
+      { label: "コマ", key: "EACH", values: [[2, "大中小 2つずつ"], [3, "大中小 3つずつ"]] },
+    ];
+    for (const choice of choices) {
+      const row = makeElement("div", "buttons");
+      row.appendChild(makeElement("span", "variant-label", choice.label));
+      for (const [value, text] of choice.values) {
+        const now = choice.key === "N" ? N : EACH;
+        const button = makeElement("button", "small-button" + (now === value ? " current" : ""), text);
+        button.addEventListener("click", function () {
+          if (choice.key === "N") {
+            N = value;
+            LINES = makeLines(N);
+          } else {
+            EACH = value;
+          }
+          render();
+        });
+        row.appendChild(button);
+      }
+      box.appendChild(row);
+    }
+    return box;
+  }
+
   function renderModeSelect() {
+    area.appendChild(renderVariantSelect());
     area.appendChild(makeElement("p", "status", "どうやって遊ぶ？"));
     const box = makeElement("div", "mode-select");
     // Object.keys(MODES) は Python の MODES.keys()
@@ -675,8 +729,8 @@
   }
 
   const HOW_TO_PLAY = `
-    <p>見えているコマを縦・横・斜めに3つそろえたら勝ち。</p>
-    <p>コマは1人につき 大・中・小 が2つずつ。自分の番には、次のどれか1つをする。</p>
+    <p>見えているコマを縦・横・斜めに3つそろえたら勝ち（4×4 の盤なら4つ）。</p>
+    <p>コマは1人につき 大・中・小 が2つずつ（始める前に3つずつにもできる）。自分の番には、次のどれか1つをする。</p>
     <ol>
       <li>手元のコマを、空いているマスに置く</li>
       <li>手元のコマを、それより<strong>小さい</strong>コマの上にかぶせる（相手のコマにも自分のコマにもかぶせられる）</li>

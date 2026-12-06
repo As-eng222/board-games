@@ -169,6 +169,11 @@ const Cards = (function () {
     area.appendChild(box);
     const token = {};
     area._trumpToken = token;
+    if (game.start) {
+      // ソリティアのように、自分で画面を作る遊び
+      game.start(box);
+      return;
+    }
     running = Table.start(box, game, function () {
       return area.dataset.game === "trump" && area._trumpToken === token;
     });

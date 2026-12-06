@@ -4,8 +4,15 @@
 // 縦・横・斜めに4つ並べたら勝ち。2人でも、CP とも遊べる。
 
 (function () {
-  const ROWS = 6;
-  const COLS = 7;
+  // 遊び方の種類（始める前に選ぶ）。K 個並べたら勝ち。並べる数に合わせて盤の大きさも変える
+  const VARIANTS = {
+    3: { rows: 4, cols: 5, label: "3つ並べ（5×4）" },
+    4: { rows: 6, cols: 7, label: "4つ並べ（7×6）" },
+    5: { rows: 7, cols: 9, label: "5つ並べ（9×7）" },
+  };
+  let K = 4;
+  let ROWS = 6;
+  let COLS = 7;
   const PLAYER_NAMES = ["赤", "青"];
   const PLAYER_CLASSES = ["red", "blue"];
   const MODES = {
@@ -64,7 +71,7 @@
           c += dc * sign;
         }
       }
-      if (cells.length >= 4) {
+      if (cells.length >= K) {
         return cells;
       }
     }
@@ -79,24 +86,25 @@
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
         for (const [dr, dc] of DIRECTIONS) {
-          const endR = r + dr * 3;
-          const endC = c + dc * 3;
+          const endR = r + dr * (K - 1);
+          const endC = c + dc * (K - 1);
           if (endR < 0 || endR >= ROWS || endC < 0 || endC >= COLS) {
             continue;
           }
           let mine = 0;
           let theirs = 0;
-          for (let i = 0; i < 4; i++) {
+          for (let i = 0; i < K; i++) {
             const v = board[r + dr * i][c + dc * i];
             if (v === cpu) mine++;
             else if (v !== null) theirs++;
           }
-          if (theirs === 0) score += [0, 1, 4, 20][mine] || 0;
-          if (mine === 0) score -= [0, 1, 5, 25][theirs] || 0;
+          // あと1つでそろう窓は大きく数える
+          if (theirs === 0) score += mine === K - 1 ? 20 : mine * mine;
+          if (mine === 0) score -= theirs === K - 1 ? 25 : theirs * theirs + (theirs > 1 ? 1 : 0);
         }
       }
       // まん中の列は強い
-      if (board[r][3] === cpu) score += 3;
+      if (board[r][Math.floor(COLS / 2)] === cpu) score += 3;
     }
     return score;
   }
@@ -104,7 +112,8 @@
   // 真ん中の列から先に調べると、アルファベータがよく効く
   function orderedCols(board) {
     return validCols(board).sort(function (a, b) {
-      return Math.abs(a - 3) - Math.abs(b - 3);
+      const mid = Math.floor(COLS / 2);
+      return Math.abs(a - mid) - Math.abs(b - mid);
     });
   }
 
@@ -182,7 +191,9 @@
     const thisGame = gameCount;
     setTimeout(function () {
       if (thisGame !== gameCount || !isCpuTurn()) return;
-      drop(chooseCpuCol(state.board, MODES[modeKey].depth, CPU_PLAYER));
+      // 5つ並べは盤が広くて考えるのに時間がかかるので、少し浅く読む
+      const depth = Math.min(MODES[modeKey].depth, K === 5 ? 6 : 99);
+      drop(chooseCpuCol(state.board, depth, CPU_PLAYER));
       render();
     }, CPU_WAIT);
   }
@@ -227,6 +238,19 @@
   }
 
   function renderModeSelect() {
+    const row = makeElement("div", "buttons variant-select");
+    for (const key of Object.keys(VARIANTS)) {
+      const v = VARIANTS[key];
+      const button = makeElement("button", "small-button" + (K === Number(key) ? " current" : ""), v.label);
+      button.addEventListener("click", function () {
+        K = Number(key);
+        ROWS = v.rows;
+        COLS = v.cols;
+        render();
+      });
+      row.appendChild(button);
+    }
+    area.appendChild(row);
     area.appendChild(makeElement("p", "status", "どうやって遊ぶ？"));
     const box = makeElement("div", "mode-select");
     for (const key of Object.keys(MODES)) {
@@ -252,7 +276,7 @@
     if (state.winner === "draw") {
       status.textContent = "引き分け！";
     } else if (state.winner !== null) {
-      status.textContent = label(state.winner) + "の勝ち！";
+      status.textContent = label(state.winner) + "の勝ち！（" + K + "つ並んだ）";
       status.classList.add(PLAYER_CLASSES[state.winner]);
     } else if (isCpuTurn()) {
       status.textContent = label(CPU_PLAYER) + "が考え中…";
@@ -264,6 +288,7 @@
     area.appendChild(status);
 
     const board = makeElement("div", "drop-board");
+    board.style.gridTemplateColumns = "repeat(" + COLS + ", 1fr)";
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
         const cell = makeElement("button", "drop-cell");
@@ -307,7 +332,7 @@
     id: "otimono-yonmoku",
     name: "落ちもの四目",
     players: 2,
-    description: "列を選ぶとコマが下まで落ちる。縦・横・斜めに4つ並べたら勝ち。CP とも遊べる",
+    description: "列を選ぶとコマが下まで落ちる。縦・横・斜めに4つ並べたら勝ち（3つ・5つも選べる）。CP とも遊べる",
     howToPlay: "",
     start: function (gameArea) {
       area = gameArea;

@@ -228,6 +228,7 @@ button {
 
 .hand-pieces {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   min-height: 56px;
 }
@@ -1378,4 +1379,230 @@ button.tc {
   border-radius: 8px;
   background: #eee;
   font-size: 0.95rem;
+}
+
+/* ---------- 遊び方の種類を選ぶボタン（かぶせ三目・落ちもの四目） ---------- */
+
+.variant-select {
+  margin: 8px 0 4px;
+}
+
+.variant-label {
+  font-weight: bold;
+  margin-right: 4px;
+}
+
+/* ---------- リバーシ ---------- */
+
+.rv-board {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 2px;
+  background: #1f4d36;
+  padding: 4px;
+  border-radius: 8px;
+  width: min(100%, 60vh);
+  margin: 8px auto;
+  box-sizing: border-box;
+}
+
+.rv-cell {
+  aspect-ratio: 1;
+  background: #2f7a52;
+  border: none;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rv-stone {
+  width: 82%;
+  height: 82%;
+  border-radius: 50%;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+}
+
+.rv-black {
+  background: #222;
+}
+
+.rv-white {
+  background: #f5f5f5;
+}
+
+.rv-hint {
+  width: 22%;
+  height: 22%;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.35);
+}
+
+.rv-last {
+  box-shadow: inset 0 0 0 3px #f2b705;
+}
+
+/* ---------- チェス ---------- */
+
+.ch-board {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  width: min(100%, 60vh);
+  margin: 8px auto;
+  border: 4px solid #5b4636;
+  border-radius: 6px;
+  box-sizing: border-box;
+}
+
+.ch-cell {
+  aspect-ratio: 1;
+  border: none;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.ch-light {
+  background: #ecd9b9;
+}
+
+.ch-dark {
+  background: #b58863;
+}
+
+.ch-piece {
+  font-size: min(8vw, 5vh);
+  line-height: 1;
+}
+
+.ch-w {
+  color: #fff;
+  text-shadow: 0 0 2px #000, 0 0 1px #000;
+}
+
+.ch-b {
+  color: #222;
+}
+
+.ch-sel {
+  box-shadow: inset 0 0 0 3px #2f6bd8;
+}
+
+.ch-to::after {
+  content: "";
+  width: 28%;
+  height: 28%;
+  border-radius: 50%;
+  background: rgba(47, 107, 216, 0.45);
+  position: absolute;
+}
+
+.ch-take {
+  box-shadow: inset 0 0 0 3px rgba(210, 59, 59, 0.8);
+}
+
+.ch-last {
+  background-image: linear-gradient(rgba(242, 183, 5, 0.35), rgba(242, 183, 5, 0.35));
+}
+
+.ch-check {
+  background: #e36b6b;
+}
+
+/* ---------- 将棋 ---------- */
+
+.sg-board {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  width: min(100%, 60vh);
+  margin: 6px auto;
+  background: #e8c27a;
+  border: 3px solid #5b4636;
+  box-sizing: border-box;
+}
+
+.sg-cell {
+  aspect-ratio: 1 / 1.1;
+  border: 1px solid #8a6a3a;
+  background: transparent;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.sg-piece {
+  font-size: min(5.5vw, 3.4vh);
+  font-weight: bold;
+  color: #222;
+  line-height: 1;
+}
+
+.sg-promoted {
+  color: #c0392b;
+}
+
+.sg-upside {
+  transform: rotate(180deg);
+}
+
+.sg-sel {
+  background: rgba(47, 107, 216, 0.3);
+}
+
+.sg-to::after {
+  content: "";
+  width: 26%;
+  height: 26%;
+  border-radius: 50%;
+  background: rgba(47, 107, 216, 0.45);
+  position: absolute;
+}
+
+.sg-take {
+  background: rgba(210, 59, 59, 0.3);
+}
+
+.sg-last {
+  background: rgba(242, 183, 5, 0.4);
+}
+
+.sg-hand {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  background: #f1e6d0;
+  min-height: 38px;
+}
+
+.sg-hand-now {
+  outline: 2px solid #f2b705;
+}
+
+.sg-hand-name {
+  font-size: 0.9rem;
+}
+
+.sg-hand-piece {
+  font-size: 1.1rem;
+  font-weight: bold;
+  padding: 2px 8px;
+  border: 1px solid #8a6a3a;
+  border-radius: 6px;
+  background: #e8c27a;
+}
+
+.sg-hand-piece.sg-sel {
+  background: #8fb4f0;
+}
+
+.sg-none {
+  color: #888;
+  font-size: 0.9rem;
 }

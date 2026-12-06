@@ -309,11 +309,12 @@
     area.appendChild(buttons);
   }
 
-  GAMES.push({
+  // トランプの中の遊びとして登録する（自分で画面を作るので start を持っている）
+  TRUMP_GAMES.push({
     id: "solitaire",
     name: "ソリティア",
-    players: 1,
-    description: "トランプの1人遊び。全部のカードをスートごとに A から K へ集める",
+    players: "1人",
+    description: "1人遊び。全部のカードをマークごとに A から K へ集める",
     howToPlay: "",
     start: function (gameArea) {
       area = gameArea;
