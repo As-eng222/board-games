@@ -180,6 +180,7 @@
             const ok = canPlay(v.board, c);
             return {
               dim: !ok,
+              glow: ok && myTurn,
               onClick: function () {
                 if (myTurn) ctx.act({ type: "play", c: c });
               },

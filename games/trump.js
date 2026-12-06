@@ -78,6 +78,8 @@ const Cards = (function () {
 
   // カード1枚の見た目を作る。card が null なら裏向き。
   //   o.onClick … 押したとき  o.selected … 選んだ印  o.dim … うすくする  o.small … 小さく
+  //   o.glow … 出せるカードを光らせる  o.pair … そろったペアの色（数字。同じ数字なら同じ色）
+  //   o.isNew … 今来たばかり（くるっとめくれる動き）
   function el(card, o) {
     o = o || {};
     const b = makeElement(o.onClick ? "button" : "div", "tc");
@@ -98,6 +100,12 @@ const Cards = (function () {
     if (o.dim) b.classList.add("tc-dim");
     if (o.small) b.classList.add("tc-small");
     if (o.empty) b.classList.add("tc-empty");
+    if (o.glow) b.classList.add("tc-glow");
+    if (o.pair) {
+      b.classList.add("tc-pair");
+      b.style.setProperty("--pair", String((o.pair * 47) % 360));
+    }
+    if (o.isNew) b.classList.add("tc-new");
     if (o.onClick) {
       b.addEventListener("click", o.onClick);
       if (o.disabled) b.disabled = true;

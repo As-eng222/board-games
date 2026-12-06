@@ -1795,7 +1795,7 @@ button.tc {
 }
 
 .anim .drop-cell.last .drop-piece {
-  animation: drop-fall 0.45s ease-in;
+  animation: drop-fall 0.55s cubic-bezier(0.5, 0, 1, 0.6);
 }
 
 .anim .rv-flip .rv-stone {
@@ -1840,11 +1840,24 @@ button.tc {
   }
 }
 
-.anim .tb-field .tc,
-.anim .highlow-field .tc,
-.anim .pageone-field .tc,
-.anim .shinkei-grid .tc-selected {
-  animation: deal 0.35s ease-out both;
+.anim .tb-field .tc:not(.tc-back),
+.anim .highlow-field .tc:not(.tc-back),
+.anim .pageone-field .tc:not(.tc-back),
+.anim .shinkei-grid .tc-selected,
+.anim .tc-new {
+  animation: card-turn 0.55s ease-out both;
+}
+.anim .tb-field .tc:not(.tc-back)::after,
+.anim .highlow-field .tc:not(.tc-back)::after,
+.anim .pageone-field .tc:not(.tc-back)::after,
+.anim .shinkei-grid .tc-selected::after,
+.anim .tc-new::after {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: 6px;
+  background: repeating-linear-gradient(45deg, #2f6b4f, #2f6b4f 4px, #4c8f6d 4px, #4c8f6d 8px);
+  animation: hide-back 0.55s step-end both;
 }
 
 .anim .status {
@@ -2137,4 +2150,128 @@ button.tc {
 }
 .anim .kr-field .kr-card {
   animation: deal 0.35s ease-out both;
+}
+
+/* ---------- トランプの演出 ---------- */
+.tc {
+  position: relative;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+/* 押せるカードは、さわると少し持ち上がる */
+@media (hover: hover) {
+  button.tc:not(:disabled):hover {
+    transform: translateY(-5px);
+  }
+}
+button.tc:not(:disabled):active {
+  transform: translateY(-3px) scale(0.96);
+}
+
+/* 裏から表にくるっとめくれる（前半は裏の模様が見えている） */
+@keyframes card-turn {
+  0% {
+    transform: perspective(300px) rotateY(180deg) translateY(-12px);
+  }
+  50% {
+    transform: perspective(300px) rotateY(90deg) translateY(-12px);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes hide-back {
+  0% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+/* 出せるカードが光る */
+@keyframes glow-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 2px #f2b705, 0 0 6px 2px rgba(242, 183, 5, 0.5);
+  }
+  50% {
+    box-shadow: 0 0 0 2px #f2b705, 0 0 14px 5px rgba(242, 183, 5, 0.85);
+  }
+}
+.tc-glow {
+  animation: glow-pulse 1.4s ease-in-out infinite;
+}
+
+/* ババ抜き: そろったペアは数字ごとの色で光る */
+@keyframes pair-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 3px hsl(var(--pair), 80%, 50%), 0 0 6px 2px hsla(var(--pair), 80%, 55%, 0.5);
+  }
+  50% {
+    box-shadow: 0 0 0 3px hsl(var(--pair), 80%, 50%), 0 0 16px 6px hsla(var(--pair), 80%, 55%, 0.9);
+  }
+}
+.tc-pair {
+  --pair: 40;
+  animation: pair-pulse 1.2s ease-in-out infinite;
+}
+.tc-pair::before {
+  content: "✨";
+  position: absolute;
+  top: -10px;
+  right: -8px;
+  font-size: 0.8rem;
+}
+.tc-selected {
+  transform: translateY(-10px);
+}
+
+.bb-pile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  margin: 6px 0;
+}
+.anim .bb-pile .tc {
+  animation: pair-gone 0.6s ease-out both;
+}
+@keyframes pair-gone {
+  0% {
+    transform: translateY(40px) scale(1.4);
+    box-shadow: 0 0 18px 8px rgba(242, 183, 5, 0.9);
+  }
+  100% {
+    transform: none;
+  }
+}
+.bb-drew {
+  text-align: center;
+  font-weight: bold;
+}
+.bb-joker {
+  color: #c0392b;
+  font-size: 1.2rem;
+}
+.anim .bb-joker {
+  animation: nudge 0.2s ease-in-out 3;
+}
+.bb-draw .tc {
+  transition: transform 0.15s ease, margin 0.15s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tc-glow,
+  .tc-pair {
+    animation: none;
+    box-shadow: 0 0 0 3px #f2b705;
+  }
+  .anim .tc::after {
+    display: none;
+  }
 }

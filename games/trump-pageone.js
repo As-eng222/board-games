@@ -137,6 +137,7 @@
           each: function (c) {
             return {
               dim: !playable(c),
+              glow: playable(c) && myTurn && ui.eight !== c,
               selected: ui.eight === c,
               onClick: function () {
                 if (!myTurn || !playable(c)) return;

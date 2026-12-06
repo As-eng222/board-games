@@ -68,6 +68,30 @@
     return { power: p, n: cards.length };
   }
 
+  // 今の場に出せるカード（光らせる用）。場がからっぽなら null（全部出せる）
+  function playableCards(s, seat) {
+    if (!s.field) return null;
+    const hand = s.hands[seat];
+    const jokers = hand.filter((c) => Cards.isJoker(c));
+    const groups = {};
+    hand.forEach(function (c) {
+      if (!Cards.isJoker(c)) (groups[Cards.rank(c)] = groups[Cards.rank(c)] || []).push(c);
+    });
+    const n = s.field.n;
+    const out = [];
+    Object.keys(groups).forEach(function (r) {
+      const g = groups[r];
+      const k = Math.min(g.length, n);
+      const j = n - k;
+      if (j > jokers.length) return;
+      if (typeof check(s, g.slice(0, k).concat(jokers.slice(0, j))) === "string") return;
+      g.forEach((c) => out.push(c));
+      if (j > 0) jokers.forEach((c) => out.indexOf(c) < 0 && out.push(c));
+    });
+    if (jokers.length >= n && typeof check(s, jokers.slice(0, n)) !== "string") jokers.forEach((c) => out.indexOf(c) < 0 && out.push(c));
+    return out;
+  }
+
   function clearField(s, leader) {
     s.field = null;
     s.passed = [];
@@ -160,6 +184,7 @@
       revolution: s.revolution,
       done: s.done.slice(),
       current: s.current,
+      playable: seat >= 0 && seat === s.current && !s.over ? playableCards(s, seat) : null,
       log: s.log,
       over: s.over,
     };
@@ -201,8 +226,11 @@
       box.appendChild(
         Cards.row(v.hand, {
           each: function (c) {
+            const ok = !v.playable || v.playable.indexOf(c) >= 0;
             return {
               selected: ui.sel.indexOf(c) >= 0,
+              glow: myTurn && v.playable && ok && ui.sel.indexOf(c) < 0,
+              dim: myTurn && !ok,
               onClick: function () {
                 if (!myTurn) return;
                 const k = ui.sel.indexOf(c);
@@ -215,6 +243,9 @@
           },
         })
       );
+      if (myTurn && v.playable && v.playable.length === 0) {
+        box.appendChild(makeElement("p", "mode-note", "出せるカードがないけえ、パスしてね"));
+      }
       if (myTurn) {
         const row = makeElement("div", "buttons");
         const play = makeElement("button", "big-button", "出す");
