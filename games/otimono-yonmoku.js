@@ -212,6 +212,16 @@
     render();
   }
 
+  function pickFirstAndStart() {
+    gameCount++;
+    const labels = MODES[modeKey].cpu ? ["あなた（赤）", "CP（青）"] : PLAYER_NAMES;
+    askFirstPlayer(area, labels, function (first) {
+      firstPlayer = first;
+      newGame();
+      render();
+    });
+  }
+
   function label(player) {
     return PLAYER_NAMES[player] + (MODES[modeKey].cpu && player === CPU_PLAYER ? "（CP）" : "");
   }
@@ -223,14 +233,12 @@
       const button = makeElement("button", "big-button", MODES[key].label);
       button.addEventListener("click", function () {
         modeKey = key;
-        firstPlayer = 0;
-        newGame();
-        render();
+        pickFirstAndStart();
       });
       box.appendChild(button);
     }
     area.appendChild(box);
-    area.appendChild(makeElement("p", "mode-note", "CP と遊ぶときは、あなたが赤・CP が青。先手は1回ごとに交代します。"));
+    area.appendChild(makeElement("p", "mode-note", "CP と遊ぶときは、あなたが赤・CP が青。次の画面で先手を選べます。"));
   }
 
   function render() {
@@ -281,9 +289,7 @@
     if (state.winner !== null) {
       const again = makeElement("button", "big-button", "もう一回あそぶ");
       again.addEventListener("click", function () {
-        firstPlayer = 1 - firstPlayer;
-        newGame();
-        render();
+        pickFirstAndStart();
       });
       buttons.appendChild(again);
     }

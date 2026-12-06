@@ -68,6 +68,7 @@
   let state;
   let setup = null; // { players: 2 か 3, cpu: true/false }
   let gameCount = 0;
+  let firstPlayer = 0; // 先手（始める前に選ぶ）
 
   function newGame() {
     gameCount++;
@@ -78,7 +79,7 @@
         if (inCorner(c, seat[0])) pieces[key(c)] = player;
       }
     });
-    state = { pieces: pieces, current: 0, selected: null, targets: [], winner: null, last: null, moves: 0 };
+    state = { pieces: pieces, current: firstPlayer, selected: null, targets: [], winner: null, last: null, moves: 0 };
     scheduleCpu();
   }
 
@@ -205,6 +206,16 @@
     return { left: 50 + px * 3.9, top: 50 + py * 5.87 };
   }
 
+  function pickFirstAndStart() {
+    gameCount++;
+    const labels = setup.cpu ? ["あなた（赤）", "CP（青）"] : NAMES.slice(0, setup.players);
+    askFirstPlayer(area, labels, function (first) {
+      firstPlayer = first;
+      newGame();
+      render();
+    });
+  }
+
   function label(player) {
     return NAMES[player] + (setup.cpu && player === CPU_PLAYER ? "（CP）" : "");
   }
@@ -221,8 +232,7 @@
       const button = makeElement("button", "big-button", option.label);
       button.addEventListener("click", function () {
         setup = { players: option.players, cpu: option.cpu };
-        newGame();
-        render();
+        pickFirstAndStart();
       });
       box.appendChild(button);
     }
@@ -280,10 +290,7 @@
     const buttons = makeElement("div", "buttons");
     if (state.winner !== null) {
       const again = makeElement("button", "big-button", "もう一回あそぶ");
-      again.addEventListener("click", function () {
-        newGame();
-        render();
-      });
+      again.addEventListener("click", pickFirstAndStart);
       buttons.appendChild(again);
     }
     const modeButton = makeElement("button", "small-button", "モードを変える");

@@ -117,6 +117,7 @@
   let game; // 全体（だれの番か・時間）
   let puzzle; // 今の問題
   let timer = null;
+  let firstPlayer = 0; // 最初に解く人（始める前に選ぶ）
 
   function newGame() {
     game = { turn: 0, times: [], phase: "ready" }; // phase: ready → solving → solved → (次の人) … → end
@@ -124,7 +125,7 @@
   }
 
   function currentPlayer() {
-    return game.turn % setup.players;
+    return (game.turn + firstPlayer) % setup.players;
   }
 
   function startPuzzle() {
@@ -283,8 +284,16 @@
       const b = makeElement("button", "big-button", o.label);
       b.addEventListener("click", function () {
         setup = { players: o.players, rounds: 3, count: Number(area.querySelector("input[name=level]:checked").value) };
-        newGame();
-        render();
+        const begin = function (first) {
+          firstPlayer = first;
+          newGame();
+          render();
+        };
+        if (setup.players === 1) {
+          begin(0);
+        } else {
+          askFirstPlayer(area, NAMES.slice(0, setup.players), begin);
+        }
       });
       box.appendChild(b);
     }

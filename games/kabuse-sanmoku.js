@@ -311,7 +311,7 @@
 
   let state; // 画面の状態。newGame() で中身を作る
   let modeKey = null; // 選んだモード（"pvp" / "easy" / "normal" / "hard"）。null ならモード選択画面
-  let firstPlayer = 0; // 先手。「もう一回」のたびに交代する
+  let firstPlayer = 0; // 先手（始める前に選ぶ）
   let gameCount = 0; // 何回目のゲームか（古い CP の予約を無視するのに使う）
   let area; // 遊ぶ場所の <div>
 
@@ -458,17 +458,24 @@
     }
   }
 
+  // 先手を選んでから始める
+  function pickFirstAndStart() {
+    gameCount++; // 予約中の CP の手を無効にする
+    const labels = MODES[modeKey].cpu ? ["あなた（赤）", "CP（青）"] : PLAYER_NAMES;
+    askFirstPlayer(area, labels, function (first) {
+      firstPlayer = first;
+      newGame();
+      render();
+    });
+  }
+
   function playAgain() {
-    firstPlayer = other(firstPlayer); // 先手を交代
-    newGame();
-    render();
+    pickFirstAndStart();
   }
 
   function chooseMode(key) {
     modeKey = key;
-    firstPlayer = 0;
-    newGame();
-    render();
+    pickFirstAndStart();
   }
 
   function backToModes() {
@@ -648,7 +655,7 @@
       box.appendChild(button);
     }
     area.appendChild(box);
-    area.appendChild(makeElement("p", "mode-note", "CP と遊ぶときは、あなたが赤・CP が青。先手は1回ごとに交代します。"));
+    area.appendChild(makeElement("p", "mode-note", "CP と遊ぶときは、あなたが赤・CP が青。次の画面で先手を選べます。"));
     area.appendChild(renderHowToPlay());
   }
 
@@ -684,7 +691,7 @@
       <li>打てる手がなくなったら負け（めったにない）</li>
       <li>引き分けは自動では決まらない。決めたら「引き分けにする」を押す</li>
       <li>降参するときは「投了する」を押す。相手の勝ちになる</li>
-      <li>先手は、1回目は赤。「もう一回あそぶ」のたびに交代する</li>
+      <li>先手は、始める前に選ぶ（ランダムもOK）</li>
     </ul>
     <p>見方: 黄色い枠＝最後に置いた場所、点線＝最後に動かす前の場所。勝負がつくと、重なっていた下のコマも的のように見える。</p>
   `;

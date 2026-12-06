@@ -96,12 +96,13 @@
   let area;
   let count = null;
   let g;
+  let firstPlayer = 0; // 先手（始める前に選ぶ）
 
   function newGame() {
     const board = buildBoard();
     g = Object.assign(board, {
       players: [],
-      current: 0,
+      current: firstPlayer,
       // setup-house / setup-road（最初の配置）→ roll → (storm) → main
       phase: "setup-house",
       setupStep: 0, // 何回目の配置か
@@ -118,11 +119,11 @@
     }
   }
 
-  // 最初の配置の順番: 1→2→3→3→2→1
+  // 最初の配置の順番: 先手から 1→2→3→3→2→1
   function setupOrder() {
     const order = [];
-    for (let i = 0; i < count; i++) order.push(i);
-    for (let i = count - 1; i >= 0; i--) order.push(i);
+    for (let i = 0; i < count; i++) order.push((firstPlayer + i) % count);
+    for (let i = count - 1; i >= 0; i--) order.push((firstPlayer + i) % count);
     return order;
   }
 
@@ -220,7 +221,7 @@
       g.setupStep++;
       const order = setupOrder();
       if (g.setupStep >= order.length) {
-        g.current = 0;
+        g.current = firstPlayer;
         g.phase = "roll";
         g.log = "準備おしまい！ サイコロを振ってね";
       } else {
@@ -400,6 +401,14 @@
     return svg;
   }
 
+  function pickFirstAndStart() {
+    askFirstPlayer(area, NAMES.slice(0, count), function (first) {
+      firstPlayer = first;
+      newGame();
+      render();
+    });
+  }
+
   function renderSetup() {
     area.appendChild(makeElement("p", "status", "何人で遊ぶ？"));
     const box = makeElement("div", "mode-select");
@@ -407,8 +416,7 @@
       const b = makeElement("button", "big-button", n + "人");
       b.addEventListener("click", function () {
         count = n;
-        newGame();
-        render();
+        pickFirstAndStart();
       });
       box.appendChild(b);
     }
@@ -450,7 +458,7 @@
     const buttons = makeElement("div", "buttons");
     if (g.winner !== null) {
       const again = makeElement("button", "big-button", "もう一回あそぶ");
-      again.addEventListener("click", function () { newGame(); render(); });
+      again.addEventListener("click", pickFirstAndStart);
       buttons.appendChild(again);
     } else if (g.phase === "roll") {
       const r = makeElement("button", "big-button", "🎲 サイコロを振る");

@@ -71,6 +71,7 @@
   let area;
   let state;
   let players = null; // 2〜4
+  let firstPlayer = 0; // 先手（始める前に選ぶ）
 
   function newGame() {
     const size = players === 2 ? 14 : 20;
@@ -85,7 +86,7 @@
       remaining: [], // remaining[player] = まだ置いていないブロック番号のリスト
       placedAny: [],
       out: [], // 置けなくなったか
-      current: 0,
+      current: firstPlayer,
       piece: null, // 選んでいるブロック番号
       shape: null, // 今の向きの形
       hover: null, // マウスがあるマス
@@ -238,6 +239,14 @@
     return mini;
   }
 
+  function pickFirstAndStart() {
+    askFirstPlayer(area, NAMES.slice(0, players), function (first) {
+      firstPlayer = first;
+      newGame();
+      render();
+    });
+  }
+
   function renderSetup() {
     area.appendChild(makeElement("p", "status", "何人で遊ぶ？"));
     const box = makeElement("div", "mode-select");
@@ -245,8 +254,7 @@
       const button = makeElement("button", "big-button", n + "人");
       button.addEventListener("click", function () {
         players = n;
-        newGame();
-        render();
+        pickFirstAndStart();
       });
       box.appendChild(button);
     }
@@ -354,8 +362,7 @@
     const again = makeElement("button", state.finished ? "big-button" : "small-button", "最初から");
     again.addEventListener("click", function () {
       if (state.finished || confirm("最初からやり直しますか？")) {
-        newGame();
-        render();
+        pickFirstAndStart();
       }
     });
     buttons.appendChild(again);

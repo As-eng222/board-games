@@ -28,3 +28,26 @@ function makeElement(tag, className, text) {
   }
   return element;
 }
+
+// 「だれから始める？」の画面を出す部品。
+// labels = ["赤", "青"] のような名前のリスト。選んだら onPick(番号) を呼ぶ。
+// 「ランダム」を選ぶと、番号をくじ引きで決める。
+// Python で言うと、ボタンを並べて、押されたら関数を呼ぶ def と同じ。
+function askFirstPlayer(area, labels, onPick) {
+  area.innerHTML = "";
+  area.appendChild(makeElement("p", "status", "だれから始める？"));
+  const box = makeElement("div", "mode-select");
+  labels.forEach(function (label, index) {
+    const button = makeElement("button", "big-button", label + "から");
+    button.addEventListener("click", function () {
+      onPick(index);
+    });
+    box.appendChild(button);
+  });
+  const random = makeElement("button", "small-button", "🎲 ランダムで決める");
+  random.addEventListener("click", function () {
+    onPick(Math.floor(Math.random() * labels.length));
+  });
+  box.appendChild(random);
+  area.appendChild(box);
+}

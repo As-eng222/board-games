@@ -19,6 +19,7 @@
   let area;
   let count = null; // 人数
   let g; // ゲームの状態
+  let firstPlayer = 0; // 先手（始める前に選ぶ）
 
   function shuffle(list) {
     for (let i = list.length - 1; i > 0; i--) {
@@ -37,7 +38,7 @@
       path: path, // path[i] = { level, value, taken }。i が大きいほど深い
       round: 1,
       players: [],
-      current: 0,
+      current: firstPlayer,
       oil: OIL,
       phase: "choose", // choose（進む/引き返す）→ act（拾う/置く）→ 次の人。round-end, end
       dice: null,
@@ -175,6 +176,14 @@
 
   // ---------- 画面 ----------
 
+  function pickFirstAndStart() {
+    askFirstPlayer(area, NAMES.slice(0, count), function (first) {
+      firstPlayer = first;
+      newGame();
+      render();
+    });
+  }
+
   function renderSetup() {
     area.appendChild(makeElement("p", "status", "何人で遊ぶ？"));
     const box = makeElement("div", "mode-select");
@@ -182,8 +191,7 @@
       const b = makeElement("button", "big-button", n + "人");
       b.addEventListener("click", function () {
         count = n;
-        newGame();
-        render();
+        pickFirstAndStart();
       });
       box.appendChild(b);
     }
@@ -294,7 +302,7 @@
         const winners = g.players.map(function (p, i) { return p.score === best ? NAMES[i] : null; }).filter(Boolean);
         status.textContent = "おしまい！ " + winners.join("・") + "の勝ち！（" + best + " 点）";
         const again = makeElement("button", "big-button", "もう一回あそぶ");
-        again.addEventListener("click", function () { newGame(); render(); });
+        again.addEventListener("click", pickFirstAndStart);
         buttons.appendChild(again);
       }
     }
