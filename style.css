@@ -670,3 +670,93 @@ button {
   font-size: 1.2rem;
   line-height: 2;
 }
+
+/* ---------- 洞窟探検 ---------- */
+
+.cave-oil {
+  position: relative;
+  height: 28px;
+  background: #3b3228;
+  border-radius: 14px;
+  overflow: hidden;
+  margin: 8px 0;
+}
+
+.cave-oil-bar {
+  height: 100%;
+  background: linear-gradient(90deg, #f2b705, #f7d35c);
+  transition: width 0.3s;
+}
+
+.cave-oil-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: bold;
+  color: white;
+  text-shadow: 0 1px 2px black;
+}
+
+.cave-path {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  background: #3b3228;
+  padding: 8px;
+  border-radius: 12px;
+}
+
+.cave-tile {
+  width: 52px;
+  height: 44px;
+  border-radius: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  align-content: center;
+  gap: 2px;
+  font-size: 0.6rem;
+  color: #fff;
+}
+
+.cave-tile.entrance { background: #7a6a55; font-size: 0.8rem; font-weight: bold; }
+.cave-tile.level-1 { background: #8d7b5e; }
+.cave-tile.level-2 { background: #6f6a8a; }
+.cave-tile.level-3 { background: #4f5a8f; }
+.cave-tile.level-4 { background: #3a3f7a; }
+.cave-tile.taken { background: #5a4d3e; opacity: 0.6; }
+
+.cave-token {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  border: 2px solid white;
+}
+
+.cave-players {
+  margin: 8px 0;
+}
+
+.cave-player {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-size: 0.9rem;
+}
+
+.cave-player.active {
+  background: white;
+  font-weight: bold;
+}
+
+.cave-report {
+  background: white;
+  border-radius: 12px;
+  padding: 4px 16px;
+}
