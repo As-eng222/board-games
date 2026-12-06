@@ -44,13 +44,17 @@ function showMenu() {
 function startGame(game) {
   gameTitle.textContent = game.name;
   gameArea.innerHTML = "";
+  gameArea.dataset.game = game.id; // 今どのゲームか（キー操作を使うゲームが確かめる用）
   game.start(gameArea);
 
   menu.hidden = true;
   play.hidden = false;
 }
 
-backButton.addEventListener("click", showMenu);
+backButton.addEventListener("click", function () {
+  gameArea.dataset.game = "";
+  showMenu();
+});
 
 // ページを開いたら、まず一覧を出す
 showMenu();

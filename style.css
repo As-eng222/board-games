@@ -534,3 +534,91 @@ button {
 .star-hole.selected { outline: 3px solid #f2b705; }
 .star-hole.target { box-shadow: 0 0 0 3px #f2b705; background: #fff3c4; }
 .star-hole.last { box-shadow: 0 0 0 2px #8a7155; }
+
+/* ---------- かどつなぎ ---------- */
+
+:root {
+  --purple: #8a55c4;
+}
+
+.status.purple {
+  color: var(--purple);
+}
+
+.kado-board {
+  display: grid;
+  gap: 1px;
+  background: #cdb894;
+  padding: 2px;
+  border-radius: 6px;
+  width: min(100%, 62vh);
+  margin: 8px auto;
+  box-sizing: border-box;
+}
+
+.kado-cell {
+  aspect-ratio: 1;
+  background: #fbf5e9;
+}
+
+.kado-cell.red, .kado-mini-cell.red { background: var(--red); }
+.kado-cell.blue, .kado-mini-cell.blue { background: var(--blue); }
+.kado-cell.green, .kado-mini-cell.green { background: var(--green); }
+.kado-cell.purple, .kado-mini-cell.purple { background: var(--purple); }
+
+.kado-cell.last {
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.8);
+}
+
+.kado-cell.preview-ok {
+  opacity: 0.6;
+}
+
+.kado-cell.preview-ok.p-red { background: var(--red); }
+.kado-cell.preview-ok.p-blue { background: var(--blue); }
+.kado-cell.preview-ok.p-green { background: var(--green); }
+.kado-cell.preview-ok.p-purple { background: var(--purple); }
+
+.kado-cell.preview-ng {
+  background: #bbb;
+  box-shadow: inset 0 0 0 2px #e0524f;
+}
+
+.kado-cell.start-red,
+.kado-cell.start-blue,
+.kado-cell.start-green,
+.kado-cell.start-purple {
+  box-shadow: inset 0 0 0 3px #f2b705;
+}
+
+.kado-tray {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+}
+
+.kado-piece {
+  border: 1px solid #ddd;
+  background: white;
+  border-radius: 6px;
+  padding: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+}
+
+.kado-piece.selected {
+  outline: 3px solid #f2b705;
+}
+
+.kado-mini {
+  display: grid;
+  gap: 1px;
+}
+
+.kado-mini-cell {
+  aspect-ratio: 1;
+}
