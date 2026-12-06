@@ -24,6 +24,7 @@
 //                               act(action) を呼ぶと、その人の操作として送られる
 //                               ui はゲームが自由に使える入れ物（選んだカードなど）
 //   cpuMove(state, seat)      CPU の手を返す
+//   cpuDelay                  CPU が考える時間（ミリ秒）。関数にもできて、null を返すと人が進めるまで待つ
 //   publicPhase(state)        true の間は、交代画面を出さずにテーブルの画面をみんなで見る（なくてもよい）
 //
 // Python でいうと、「ルールのクラス」を受け取って、ゲームを進める「進行役」の関数。
@@ -165,6 +166,12 @@ const Table = (function () {
         return seats[i] && seats[i].cpu;
       });
       if (waiting.length === 0) return;
+      // cpuDelay は数字か関数。関数が null を返したら CPU は待つ（人がボタンで進める）
+      let delay = typeof def.cpuDelay === "function" ? def.cpuDelay(state) : def.cpuDelay || 900;
+      if (delay === null) {
+        if (humans().length > 0) return;
+        delay = 2500;
+      }
       cpuTimer = setTimeout(function () {
         cpuTimer = null;
         if (!alive() || !state || def.isOver(state)) return;
@@ -176,7 +183,7 @@ const Table = (function () {
         const err = action ? def.apply(state, action, now[0]) : "CPU の手がない";
         if (err) console.warn("CPU:", err, action);
         changed();
-      }, def.cpuDelay || 900);
+      }, delay);
     }
 
     // 人が何かをした（この端末か親機）

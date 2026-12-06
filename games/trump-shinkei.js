@@ -29,7 +29,9 @@
 
   function apply(s, a, seat) {
     if (s.over) return "もう終わったよ";
-    if (seat !== s.current) return "今は " + s.names[s.current] + " の番だよ";
+    // CPU がめくった2枚は、見ている人が「つぎへ」を押して進める
+    const cpuOk = a.type === "ok" && a.watch && s.up.length === 2;
+    if (seat !== s.current && !cpuOk) return "今は " + s.names[s.current] + " の番だよ";
     if (a.type === "flip") {
       if (s.up.length >= 2) return "「つぎへ」を押してね";
       if (s.gone[a.i] || s.up.indexOf(a.i) >= 0 || a.i < 0 || a.i >= s.cards.length) return "そこはめくれんよ";
@@ -119,13 +121,12 @@
 
     if (v.up.length === 2 && !v.over) {
       const row = makeElement("div", "mode-select");
-      if (myTurn) {
-        const b = makeElement("button", "big-button", "つぎへ");
-        b.addEventListener("click", function () {
-          ctx.act({ type: "ok" });
-        });
-        row.appendChild(b);
-      }
+      // 自分の番なら自分で。CPU の番なら、見ている人が覚えてから押す
+      const b = makeElement("button", "big-button", myTurn ? "つぎへ" : "覚えた！つぎへ");
+      b.addEventListener("click", function () {
+        ctx.act({ type: "ok", watch: !myTurn, as: v.current });
+      });
+      row.appendChild(b);
       box.appendChild(row);
     }
     box.appendChild(Table.logBox(v.log, 2));
@@ -173,7 +174,10 @@
     max: 6,
     hidden: false,
     cpu: true,
-    cpuDelay: 800,
+    // CPU は1枚ずつゆっくりめくる。2枚めくったら、人が「つぎへ」を押すまで待つ
+    cpuDelay: function (s) {
+      return s.up.length === 2 ? null : 1100;
+    },
     options: [
       {
         key: "size",
