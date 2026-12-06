@@ -480,3 +480,57 @@ button {
   transform: translate(-50%, -50%);
   font-size: 1.6rem;
 }
+
+/* ---------- 星とび ---------- */
+
+:root {
+  --green: #3a9a5b;
+}
+
+.status.green {
+  color: var(--green);
+}
+
+.star-board {
+  position: relative;
+  width: min(100%, 60vh);
+  aspect-ratio: 1 / 1.15;
+  margin: 12px auto;
+  background: #f3e6cf;
+  border-radius: 16px;
+}
+
+.star-hole {
+  position: absolute;
+  width: 6.2%;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  border: none;
+  padding: 0;
+  background: #d9c4a0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.star-hole.goal-red { background: #f1b9b7; }
+.star-hole.goal-blue { background: #b5cdf0; }
+.star-hole.goal-green { background: #b6e0c4; }
+
+.star-piece {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  border: 2px solid white;
+  box-sizing: border-box;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4);
+}
+
+.star-piece.red { background: var(--red); }
+.star-piece.blue { background: var(--blue); }
+.star-piece.green { background: var(--green); }
+
+.star-hole.selected { outline: 3px solid #f2b705; }
+.star-hole.target { box-shadow: 0 0 0 3px #f2b705; background: #fff3c4; }
+.star-hole.last { box-shadow: 0 0 0 2px #8a7155; }
