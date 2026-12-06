@@ -789,3 +789,97 @@ button {
 .big-button.soup-yes { background: #3a9a5b; }
 .big-button.soup-no { background: #e0524f; }
 .big-button.soup-other { background: #8a8a8a; }
+
+/* ---------- 島の村づくり ---------- */
+
+.shima-board {
+  width: 100%;
+  display: block;
+  margin: 8px 0;
+}
+
+.shima-tile-name {
+  font-size: 12px;
+  fill: rgba(0, 0, 0, 0.55);
+  font-weight: bold;
+}
+
+.shima-number {
+  font-size: 16px;
+  font-weight: bold;
+  fill: #333;
+}
+
+.shima-number.hot {
+  fill: #d23b3b;
+}
+
+.shima-storm {
+  font-size: 22px;
+}
+
+.shima-spot {
+  stroke: rgba(255, 255, 255, 0.8);
+  stroke-dasharray: 4 4;
+  cursor: pointer;
+}
+
+.shima-spot:hover {
+  stroke: #f2b705;
+}
+
+.shima-spot-dot {
+  fill: rgba(255, 255, 255, 0.85);
+  stroke: #f2b705;
+  stroke-width: 3;
+  cursor: pointer;
+}
+
+.shima-pick {
+  cursor: pointer;
+}
+
+.shima-pick:hover {
+  opacity: 0.75;
+}
+
+.shima-player {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  font-size: 0.85rem;
+}
+
+.shima-player.active {
+  background: white;
+}
+
+.shima-name {
+  font-weight: bold;
+  min-width: 52px;
+}
+
+.shima-res {
+  padding: 1px 6px;
+  border-radius: 6px;
+  color: white;
+}
+
+.res-wood { background: #4f8a3c; }
+.res-clay { background: #c0703a; }
+.res-wheat { background: #c9a52e; }
+.res-fish { background: #3a8fb8; }
+.res-stone { background: #777; }
+
+.shima-market {
+  align-items: center;
+  font-size: 0.9rem;
+}
+
+.small-button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
