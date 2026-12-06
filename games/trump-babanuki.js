@@ -198,14 +198,15 @@
     box.appendChild(makeElement("p", "status", text));
 
     // みんなの残り枚数
-    const people = makeElement("div", "tb-people");
-    v.names.forEach(function (n, i) {
-      const p = makeElement("div", "tb-person" + (i === v.current && !v.over && v.phase !== "start" ? " tb-now" : ""));
-      const place = v.done.indexOf(i);
-      p.textContent = n + "：" + (place >= 0 ? place + 1 + "番あがり" : v.counts[i] + "枚");
-      people.appendChild(p);
-    });
-    box.appendChild(people);
+    box.appendChild(
+      Cards.seats(v.names, v.counts, {
+        me: me,
+        now: (i) => i === v.current && !v.over && v.phase !== "start",
+        gone: (i) => v.done.indexOf(i) >= 0,
+        tag: (i) => (v.done.indexOf(i) >= 0 ? v.done.indexOf(i) + 1 + "番あがり" : ""),
+        mark: (i) => (myDraw && i === v.from ? "👇 ここから引くよ" : ""),
+      })
+    );
 
     // さっき捨てたペア（みんなに見える）
     if (v.lastPair) {

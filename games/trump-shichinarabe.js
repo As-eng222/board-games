@@ -146,16 +146,18 @@
     }
     box.appendChild(board);
 
-    const people = makeElement("div", "tb-people");
-    v.names.forEach(function (n, i) {
-      const p = makeElement("div", "tb-person" + (i === v.current && !v.over ? " tb-now" : ""));
-      let t = n + "：" + v.counts[i] + "枚 パス" + Math.min(v.passes[i], 3) + "/3";
-      if (v.done.indexOf(i) >= 0) t = n + "：あがり";
-      if (v.out.indexOf(i) >= 0) t = n + "：負け";
-      p.textContent = t;
-      people.appendChild(p);
-    });
-    box.appendChild(people);
+    box.appendChild(
+      Cards.seats(v.names, v.counts, {
+        me: v.me,
+        now: (i) => i === v.current && !v.over,
+        gone: (i) => v.done.indexOf(i) >= 0 || v.out.indexOf(i) >= 0,
+        tag: function (i) {
+          if (v.done.indexOf(i) >= 0) return "🎉 あがり";
+          if (v.out.indexOf(i) >= 0) return "😢 パスしすぎで負け";
+          return "パス " + "●".repeat(Math.min(v.passes[i], 3)) + "○".repeat(3 - Math.min(v.passes[i], 3));
+        },
+      })
+    );
 
     if (v.over) {
       box.appendChild(

@@ -80,6 +80,7 @@
         "🔍 " + s.names[caller] + " がダウト！ → " + (lie ? "うそだった！" : "本当だった！") + " " + s.names[taker] + " が " + s.pile.length + " 枚引き取り"
       );
       s.pile = [];
+      s.reveal.at = s.log.length; // このあと何か起きたら、めくる動きはもうしない
     } else {
       s.reveal = null;
     }
@@ -122,23 +123,48 @@
     else text = v.names[v.current] + " が「" + Cards.rankLabel(v.expect) + "」を出す番";
     box.appendChild(makeElement("p", "status", text));
 
-    const people = makeElement("div", "tb-people");
-    v.names.forEach(function (n, i) {
-      const now = v.phase === "play" ? i === v.current : i === v.last.by;
-      const p = makeElement("div", "tb-person" + (now && !v.over ? " tb-now" : ""));
-      p.textContent = n + "：" + v.counts[i] + "枚";
-      people.appendChild(p);
-    });
-    box.appendChild(people);
+    box.appendChild(
+      Cards.seats(v.names, v.counts, {
+        me: v.me,
+        now: (i) => !v.over && (v.phase === "play" ? i === v.current : i === v.last.by),
+        tag: function (i) {
+          if (v.phase !== "doubt" || v.over) return "";
+          if (i === v.last.by) return "出した人";
+          return v.answered.indexOf(i) >= 0 ? "信じる" : "考え中…";
+        },
+      })
+    );
 
-    box.appendChild(makeElement("p", "tb-label", "場のカード: " + v.pile + " 枚（裏向き）"));
+    // 場: A〜K のどこまで来たか と、裏向きのカードの山
+    const claim = v.phase === "doubt" && v.last ? v.last.claim : v.expect;
+    const center = makeElement("div", "dt-center");
+    const track = makeElement("div", "dt-track");
+    for (let r = 1; r <= 13; r++) track.appendChild(makeElement("span", "dt-step" + (r === claim ? " dt-step-now" : ""), Cards.rankLabel(r)));
+    center.appendChild(track);
+    const area = makeElement("div", "dt-area");
+    const pile = makeElement("div", "dt-pile");
+    const shown = Math.min(v.pile, 30);
+    const topN = v.phase === "doubt" && v.last ? v.last.n : 0;
+    for (let k = 0; k < shown; k++) {
+      const c = makeElement("span", "tb-mini dt-card" + (k >= shown - topN ? " dt-top" : ""));
+      const turn = ((k * 47) % 31) - 15; // ばらばらに置いたように少しずつ回す
+      c.style.transform = "translate(" + (((k * 13) % 11) - 5) + "px," + (-k * 1.2) + "px) rotate(" + turn + "deg)";
+      pile.appendChild(c);
+    }
+    area.appendChild(pile);
+    const info = makeElement("div", "dt-info");
+    info.appendChild(makeElement("span", "dt-count", v.pile ? "場に " + v.pile + " 枚" : "場はからっぽ"));
+    if (topN) info.appendChild(makeElement("span", "dt-claim", "「" + Cards.rankLabel(v.last.claim) + "」× " + topN + " 枚"));
+    area.appendChild(info);
+    center.appendChild(area);
+    box.appendChild(center);
 
     if (v.reveal) {
       const r = makeElement("div", "tb-field");
       r.appendChild(
         makeElement("p", "tb-label", "さっきのダウト: " + v.names[v.reveal.by] + " が出したのは…" + (v.reveal.lie ? "うそ！" : "本当！"))
       );
-      r.appendChild(Cards.row(v.reveal.cards, { small: true }));
+      r.appendChild(Cards.row(v.reveal.cards, { small: true, isNew: v.reveal.at === v.log.length }));
       box.appendChild(r);
     }
 

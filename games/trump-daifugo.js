@@ -200,15 +200,18 @@
     box.appendChild(makeElement("p", "status", text));
     if (v.revolution) box.appendChild(makeElement("p", "tb-flag", "⚡ 革命中（弱いほうが強い）"));
 
-    const people = makeElement("div", "tb-people");
-    v.names.forEach(function (n, i) {
-      const p = makeElement("div", "tb-person" + (i === v.current && !v.over ? " tb-now" : ""));
-      const place = v.done.indexOf(i);
-      if (place >= 0) p.textContent = n + "：" + title(place, v.names.length);
-      else p.textContent = n + "：" + v.counts[i] + "枚" + (v.passed.indexOf(i) >= 0 ? "（パス）" : "");
-      people.appendChild(p);
-    });
-    box.appendChild(people);
+    box.appendChild(
+      Cards.seats(v.names, v.counts, {
+        me: v.me,
+        now: (i) => i === v.current && !v.over,
+        gone: (i) => v.done.indexOf(i) >= 0,
+        tag: function (i) {
+          const place = v.done.indexOf(i);
+          if (place >= 0) return "👑 " + title(place, v.names.length);
+          return v.passed.indexOf(i) >= 0 ? "パス" : "";
+        },
+      })
+    );
 
     const field = makeElement("div", "tb-field");
     if (v.field) {

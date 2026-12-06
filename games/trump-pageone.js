@@ -113,13 +113,13 @@
     else text = v.names[v.current] + " の番";
     box.appendChild(makeElement("p", "status", text));
 
-    const people = makeElement("div", "tb-people");
-    v.names.forEach(function (n, i) {
-      const p = makeElement("div", "tb-person" + (i === v.current && !v.over ? " tb-now" : ""));
-      p.textContent = n + "：" + v.counts[i] + "枚";
-      people.appendChild(p);
-    });
-    box.appendChild(people);
+    box.appendChild(
+      Cards.seats(v.names, v.counts, {
+        me: v.me,
+        now: (i) => i === v.current && !v.over,
+        tag: (i) => (v.counts[i] === 1 && !v.over ? "あと1枚！" : ""),
+      })
+    );
 
     const field = makeElement("div", "tb-field pageone-field");
     field.appendChild(Cards.el(null));

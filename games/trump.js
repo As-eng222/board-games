@@ -122,7 +122,43 @@ const Cards = (function () {
     return box;
   }
 
+  // テーブルのまわりの人たち。自分以外の手札は裏向きで、枚数ぶん並べる
+  //   names, counts … 名前と手札の枚数
+  //   o.me … 自分の席（-1 ならみんな裏）  o.now(i) … 今の番か
+  //   o.tag(i) … 名前の横に出す小さな文字（「パス」「1番あがり」など）  o.gone(i) … 手札がもうない（あがり）
+  //   o.mark(i) … 目立たせる文字（「← 引く相手」など）
+  function seats(names, counts, o) {
+    o = o || {};
+    const box = makeElement("div", "tb-seats");
+    names.forEach(function (n, i) {
+      const now = o.now ? o.now(i) : false;
+      const isMe = o.me === i;
+      const seat = makeElement("div", "tb-seat" + (now ? " tb-seat-now" : "") + (isMe ? " tb-seat-me" : ""));
+      const head = makeElement("div", "tb-seat-head");
+      head.appendChild(makeElement("span", "tb-seat-name", (now ? "▶ " : "") + n + (isMe ? "（あなた）" : "")));
+      head.appendChild(makeElement("span", "tb-seat-count", counts[i] + "枚"));
+      seat.appendChild(head);
+      const tag = o.tag ? o.tag(i) : "";
+      const gone = o.gone ? o.gone(i) : false;
+      if (gone) {
+        seat.appendChild(makeElement("div", "tb-seat-gone", tag || "あがり"));
+      } else {
+        if (!isMe) {
+          const backs = makeElement("div", "tb-backs");
+          for (let k = 0; k < counts[i]; k++) backs.appendChild(makeElement("span", "tb-mini"));
+          seat.appendChild(backs);
+        }
+        if (tag) seat.appendChild(makeElement("span", "tb-seat-tag", tag));
+      }
+      const mark = o.mark ? o.mark(i) : "";
+      if (mark) seat.appendChild(makeElement("span", "tb-seat-mark", mark));
+      box.appendChild(seat);
+    });
+    return box;
+  }
+
   return {
+    seats: seats,
     deck: deck,
     shuffle: shuffle,
     suit: suit,
