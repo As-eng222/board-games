@@ -272,3 +272,113 @@ button {
   font-weight: bold;
   cursor: pointer;
 }
+
+/* =====================================================
+   ゲームごとの見た目
+   ===================================================== */
+
+:root {
+  --yellow: #f2b705;
+}
+
+.status.yellow {
+  color: #c99400;
+}
+
+.small-button.current {
+  background: #5b4636;
+  color: white;
+}
+
+/* ---------- ハノイの塔 ---------- */
+
+.hanoi {
+  display: flex;
+  gap: 8px;
+  height: 260px;
+  margin: 16px 0;
+}
+
+.hanoi-peg {
+  flex: 1;
+  position: relative;
+  display: flex;
+  flex-direction: column-reverse; /* 下から積む */
+  align-items: center;
+  gap: 3px;
+  padding: 8px 0;
+  background: var(--board);
+  border: none;
+  border-radius: 12px;
+}
+
+.hanoi-peg.selected {
+  outline: 4px solid #f2b705;
+}
+
+.hanoi-pole {
+  position: absolute;
+  bottom: 8px;
+  width: 8px;
+  height: 85%;
+  background: #8a7155;
+  border-radius: 4px;
+}
+
+.hanoi-disk {
+  height: 24px;
+  border-radius: 12px;
+  position: relative; /* 棒より前に出す */
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+}
+
+.hanoi-peg.selected .hanoi-disk:last-child {
+  transform: translateY(-14px); /* 持ち上げている円盤を少し浮かせる */
+}
+
+/* ---------- 落ちもの四目 ---------- */
+
+.drop-board {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 6px;
+  background: #8a6a4a; /* 木の盤 */
+  padding: 8px;
+  border-radius: 12px;
+  width: min(100%, 60vh);
+  margin: 12px auto;
+  box-sizing: border-box;
+}
+
+.drop-cell {
+  aspect-ratio: 1;
+  border: none;
+  border-radius: 50%;
+  background: #f5f2ea;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.drop-piece {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+}
+
+.drop-piece.red {
+  background: var(--red);
+}
+
+.drop-piece.blue {
+  background: var(--blue);
+}
+
+.drop-cell.last {
+  box-shadow: 0 0 0 3px white;
+}
+
+.drop-cell.win .drop-piece {
+  box-shadow: inset 0 0 0 5px white;
+}
