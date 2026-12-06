@@ -1850,3 +1850,190 @@ button.tc {
 .anim .status {
   animation: nudge 0.3s ease-out;
 }
+
+/* ---------- すけっと勝負 ---------- */
+.sk-players {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 8px 0;
+}
+.sk-player {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px;
+  border-radius: 8px;
+  flex-wrap: wrap;
+}
+.sk-discards {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.sk-field {
+  display: flex;
+  justify-content: center;
+  gap: 24px;
+  margin: 8px 0;
+}
+.sk-slot,
+.sk-mine {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.sk-row {
+  display: flex;
+  gap: 10px;
+}
+.sk-card {
+  --hue: 120;
+  width: 56px;
+  height: 80px;
+  border-radius: 10px;
+  border: 3px solid hsl(var(--hue), 55%, 35%);
+  background: linear-gradient(160deg, hsl(var(--hue), 80%, 92%), hsl(var(--hue), 70%, 75%));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+}
+.sk-num {
+  font-size: 1.8rem;
+  font-weight: bold;
+  color: hsl(var(--hue), 60%, 25%);
+}
+.sk-helper {
+  border-style: dashed;
+  border-color: #b8860b;
+}
+.sk-new {
+  outline: 3px solid #f2a516;
+}
+.sk-mini {
+  width: 30px;
+  height: 42px;
+  border-width: 2px;
+  border-radius: 6px;
+}
+.sk-mini .sk-num {
+  font-size: 1rem;
+}
+.sk-open {
+  outline: 2px solid #333;
+}
+.sk-fold {
+  opacity: 0.45;
+}
+.sk-pot {
+  font-size: 1.6rem;
+  font-weight: bold;
+}
+.sk-result {
+  list-style: none;
+  padding: 0;
+  text-align: center;
+}
+.sk-win {
+  font-weight: bold;
+  color: #c0392b;
+}
+.anim .sk-card {
+  animation: deal 0.35s ease-out both;
+}
+
+/* ---------- ねこの花びん事件 ---------- */
+.hb-tokens {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.hb-token {
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.hb-stamp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font-size: 0.8rem;
+  border: 2px solid white;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+}
+.hb-suspects,
+.hb-row {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  margin: 10px 0;
+}
+.hb-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.hb-cat {
+  width: 70px;
+  height: 80px;
+  border-radius: 40px 40px 12px 12px;
+  background: #f6c98f;
+  border: 3px solid #a86b2d;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+.hb-cat.hb-white {
+  background: #fff;
+  border-color: #999;
+}
+.hb-cat.hb-flip {
+  background: #d9c2f0;
+  border-color: #7d4cb3;
+}
+.hb-cat.hb-hidden {
+  background: #555;
+  border-color: #333;
+}
+.hb-cat.hb-peek {
+  outline: 3px dashed #3b82f6;
+}
+.hb-cat.hb-guilty {
+  outline: 4px solid #e8505b;
+}
+.hb-cat.hb-small {
+  width: 52px;
+  height: 60px;
+}
+.hb-face {
+  font-size: 1.8rem;
+}
+.hb-num {
+  font-weight: bold;
+  font-size: 1.1rem;
+}
+.hb-stack {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
+  min-height: 24px;
+  gap: 2px;
+}
+.hb-memo {
+  border: 2px dashed #bbb;
+  border-radius: 10px;
+  padding: 6px;
+  margin: 8px 0;
+}
+.anim .hb-stack .hb-stamp:last-child {
+  animation: pop 0.3s ease-out;
+}
