@@ -33,7 +33,10 @@
     3. app.js    … 登録されたゲームを一覧に並べる
     ゲームを足したら、2 のところに <script> を1行足す。
   -->
+  <!-- オンライン対戦の通信に使う部品（PeerJS）。インターネットにつながっていないと読みこめないが、ほかのゲームはそのまま遊べる -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
   <script src="common.js"></script>
+  <script src="online.js"></script>
   <script src="games/kabuse-sanmoku.js"></script>
   <script src="games/otimono-yonmoku.js"></script>
   <script src="games/hanoi.js"></script>

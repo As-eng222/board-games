@@ -883,3 +883,90 @@ button {
   opacity: 0.4;
   cursor: default;
 }
+
+/* ---------- 島の村づくり（オンライン・交換） ---------- */
+
+.shima-hidden {
+  color: #777;
+}
+
+.shima-error {
+  color: #d23b3b;
+  font-weight: bold;
+}
+
+.shima-code {
+  text-align: center;
+  font-size: 3rem;
+  font-weight: bold;
+  letter-spacing: 0.4em;
+  margin: 8px 0;
+}
+
+.shima-lobby-me {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.shima-lobby-me input[type="text"],
+.shima-lobby-me input:not([type]),
+.shima-join input {
+  font-size: 1.1rem;
+  padding: 6px 10px;
+  border: 1px solid #aaa;
+  border-radius: 8px;
+}
+
+.shima-lobby-list {
+  font-size: 1.1rem;
+  line-height: 1.8;
+}
+
+.shima-join {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.shima-offer {
+  background: #fff3c4;
+  border-radius: 12px;
+  padding: 4px 12px;
+  margin: 8px 0;
+}
+
+.shima-offer-maker {
+  background: white;
+  border-radius: 12px;
+  padding: 8px 12px;
+  margin: 8px 0;
+}
+
+.shima-offer-grid {
+  display: grid;
+  grid-template-columns: auto 1fr 1fr;
+  gap: 6px;
+  align-items: center;
+  margin: 8px 0;
+}
+
+.shima-offer-head {
+  text-align: center;
+  font-weight: bold;
+}
+
+.shima-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.shima-stepper .small-button {
+  padding: 2px 10px;
+}
