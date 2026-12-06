@@ -2037,3 +2037,104 @@ button.tc {
 .anim .hb-stack .hb-stamp:last-child {
   animation: pop 0.3s ease-out;
 }
+
+/* ---------- くるりん行進 ---------- */
+.kr-people {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.9rem;
+  margin: 6px 0;
+}
+.kr-person {
+  padding: 2px 8px;
+  border-radius: 6px;
+}
+.kr-field {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  min-height: 100px;
+  padding: 8px;
+  border-radius: 12px;
+  background: #e9f3e4;
+  margin: 8px 0;
+}
+.kr-row,
+.kr-hand {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+  align-items: center;
+}
+.kr-card {
+  --c: #8fb7e8;
+  width: 44px;
+  height: 66px;
+  border-radius: 8px;
+  background: white;
+  border: 3px solid var(--c);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  padding: 2px 0;
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.2);
+  cursor: pointer;
+  user-select: none;
+}
+.kr-top {
+  font-weight: bold;
+  font-size: 1.2rem;
+  line-height: 1;
+}
+.kr-animal {
+  font-size: 1rem;
+  line-height: 1;
+}
+.kr-bottom {
+  font-size: 0.75rem;
+  color: #777;
+  transform: rotate(180deg);
+  line-height: 1;
+}
+.kr-n1 { --c: #9ad0f5; }
+.kr-n2 { --c: #7cc5b5; }
+.kr-n3 { --c: #8fd16a; }
+.kr-n4 { --c: #c5d84a; }
+.kr-n5 { --c: #f2d14b; }
+.kr-n6 { --c: #f5b04b; }
+.kr-n7 { --c: #f2864b; }
+.kr-n8 { --c: #e8605b; }
+.kr-n9 { --c: #d0609d; }
+.kr-n10 { --c: #9a6ad6; }
+.kr-card.kr-sel {
+  transform: translateY(-8px);
+  box-shadow: 0 0 0 3px #333;
+}
+.kr-card.kr-can {
+  box-shadow: 0 0 0 2px #f2a516;
+}
+.kr-card.kr-picked {
+  box-shadow: 0 0 0 4px #e8505b;
+}
+.kr-slot {
+  width: 22px;
+  height: 40px;
+  padding: 0;
+  border: 2px dashed #e8505b;
+  border-radius: 6px;
+  background: #fff3f3;
+  color: #e8505b;
+  font-weight: bold;
+}
+.kr-result {
+  list-style: none;
+  padding: 0;
+  text-align: center;
+}
+.anim .kr-field .kr-card {
+  animation: deal 0.35s ease-out both;
+}
