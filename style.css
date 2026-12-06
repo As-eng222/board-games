@@ -1316,3 +1316,66 @@ button.tc {
 .big-button.doubt-button {
   background: #d23b3b;
 }
+
+/* ---------- 真夜中のプリン ---------- */
+
+.purin-card {
+  border-radius: 16px;
+  padding: 12px 16px;
+  margin: 10px 0;
+  background: #2b2f55; /* 夜の色 */
+  color: #f3f0ff;
+}
+
+.purin-card.purin-thief {
+  background: #6b3a2a;
+}
+
+.purin-card.purin-help {
+  background: #5a3d6b;
+}
+
+.purin-card.purin-show {
+  background: #2f5f5a;
+}
+
+.purin-role {
+  font-size: 1.4rem;
+  font-weight: bold;
+  text-align: center;
+  margin: 4px 0;
+}
+
+.purin-role-text {
+  text-align: center;
+  font-size: 0.9rem;
+  opacity: 0.9;
+}
+
+.purin-die {
+  text-align: center;
+  font-size: 2rem;
+  margin: 4px 0;
+}
+
+.purin-notes {
+  line-height: 1.7;
+  padding-left: 1.2em;
+}
+
+.purin-talk {
+  text-align: center;
+}
+
+.purin-result {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.purin-line {
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #eee;
+  font-size: 0.95rem;
+}
