@@ -970,3 +970,349 @@ button {
 .shima-stepper .small-button {
   padding: 2px 10px;
 }
+
+/* ---------- トランプ（遊びの一覧） ---------- */
+
+.trump-list {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 10px;
+}
+
+.trump-pick {
+  width: 100%;
+  min-height: 110px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 8px;
+  border: 2px solid #2f6b4f;
+  border-radius: 12px;
+  background: white;
+}
+
+.trump-name {
+  font-size: 1.15rem;
+  font-weight: bold;
+}
+
+.trump-players {
+  font-size: 0.85rem;
+  color: #2f6b4f;
+}
+
+.trump-desc {
+  font-size: 0.85rem;
+  color: #555;
+}
+
+.trump-top {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.trump-title {
+  margin: 0;
+}
+
+/* ---------- みんなで遊ぶ共通部品（table.js） ---------- */
+
+.tb-error {
+  color: #d23b3b;
+  font-weight: bold;
+  text-align: center;
+  min-height: 1em;
+}
+
+.tb-head {
+  text-align: center;
+  margin: 18px 0 8px;
+  font-size: 1.05rem;
+}
+
+.tb-seats {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.tb-seat {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.tb-seat input:not([type]),
+.tb-join input {
+  font-size: 1.1rem;
+  padding: 6px 10px;
+  border: 1px solid #aaa;
+  border-radius: 8px;
+  width: 11em;
+}
+
+.tb-code {
+  text-align: center;
+  font-size: 3rem;
+  font-weight: bold;
+  letter-spacing: 0.4em;
+  margin: 8px 0;
+}
+
+.tb-lobby {
+  text-align: center;
+  font-size: 1.1rem;
+}
+
+.tb-join {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.tb-pass {
+  text-align: center;
+  background: #2f6b4f;
+  color: white;
+  border-radius: 16px;
+  padding: 32px 12px;
+  margin: 16px 0;
+}
+
+.tb-pass .mode-note {
+  color: #d8eadf;
+}
+
+.tb-pass-name {
+  font-size: 1.6rem;
+  font-weight: bold;
+}
+
+.tb-log-last,
+.tb-log p {
+  text-align: center;
+  color: #666;
+  font-size: 0.9rem;
+  margin: 2px 0;
+}
+
+.tb-log {
+  margin-top: 10px;
+}
+
+.tb-scores {
+  text-align: center;
+  font-weight: bold;
+}
+
+.tb-people {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 8px 0;
+}
+
+.tb-person {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #eee;
+  font-size: 0.9rem;
+}
+
+.tb-now {
+  background: #f2d675;
+  font-weight: bold;
+}
+
+.tb-label {
+  text-align: center;
+  font-size: 0.9rem;
+  color: #555;
+  margin: 6px 0 4px;
+}
+
+.tb-field {
+  background: #2f6b4f;
+  border-radius: 12px;
+  padding: 8px;
+  margin: 8px 0;
+}
+
+.tb-field .tb-label {
+  color: #e6f2ea;
+}
+
+.tb-result {
+  text-align: center;
+  font-weight: bold;
+  font-size: 1.1rem;
+}
+
+.tb-flag {
+  text-align: center;
+  color: #b8860b;
+  font-weight: bold;
+}
+
+/* ---------- トランプのカード（table.js のゲーム用） ---------- */
+
+.tc-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 4px;
+}
+
+.tc {
+  width: 44px;
+  height: 62px;
+  border-radius: 6px;
+  background: white;
+  border: 1px solid #bbb;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3);
+  color: #222;
+  font-weight: bold;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  line-height: 1.1;
+  flex: none;
+}
+
+button.tc {
+  cursor: pointer;
+}
+
+.tc-rank {
+  font-size: 1.05rem;
+}
+
+.tc-suit {
+  font-size: 1.2rem;
+}
+
+.tc-red {
+  color: #d23b3b;
+}
+
+.tc-joker {
+  font-size: 1.6rem;
+}
+
+.tc-back {
+  background: repeating-linear-gradient(45deg, #2f6b4f, #2f6b4f 4px, #4c8f6d 4px, #4c8f6d 8px);
+  border: 2px solid white;
+}
+
+.tc-selected {
+  transform: translateY(-8px);
+  outline: 3px solid #f2b705;
+  background: #fff7d6;
+}
+
+.tc-dim {
+  opacity: 0.45;
+}
+
+.tc-empty {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px dashed rgba(0, 0, 0, 0.2);
+  box-shadow: none;
+}
+
+.tc-small {
+  width: 34px;
+  height: 48px;
+}
+
+.tc-small .tc-rank {
+  font-size: 0.85rem;
+}
+
+.tc-small .tc-suit {
+  font-size: 0.95rem;
+}
+
+/* ババ抜きの「引く」カードは少し重ねて並べる */
+.tc-fan .tc + .tc {
+  margin-left: -14px;
+}
+
+.shinkei-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(40px, 1fr));
+  gap: 4px;
+  background: #2f6b4f;
+  padding: 8px;
+  border-radius: 12px;
+}
+
+.shinkei-grid .tc {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 5 / 7;
+}
+
+.nanarabe-board {
+  display: grid;
+  grid-template-columns: repeat(13, minmax(0, 1fr));
+  gap: 2px;
+  background: #2f6b4f;
+  padding: 6px;
+  border-radius: 12px;
+}
+
+.nanarabe-board .tc {
+  width: 100%;
+  min-width: 0;
+  border-radius: 3px;
+  height: auto;
+  aspect-ratio: 5 / 7;
+}
+
+.nanarabe-board .tc-rank {
+  font-size: 0.7rem;
+}
+
+.nanarabe-board .tc-suit {
+  font-size: 0.75rem;
+}
+
+.pageone-field,
+.highlow-field {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.pageone-suit {
+  background: white;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-weight: bold;
+}
+
+.bj-seat {
+  border-radius: 10px;
+  padding: 4px;
+  margin: 4px 0;
+}
+
+.big-button.doubt-button {
+  background: #d23b3b;
+}
