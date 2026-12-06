@@ -174,3 +174,11 @@ showRoom();
 
 // ページを開いたら、まず一覧を出す
 showMenu();
+
+// 右上の 🔊 ボタン（音を消す・つける）
+const soundButton = makeElement("button", "sound-button", Sound.isMuted() ? "🔇" : "🔊");
+soundButton.title = "音を消す・つける";
+soundButton.addEventListener("click", function () {
+  soundButton.textContent = Sound.toggle() ? "🔇" : "🔊";
+});
+document.querySelector("header").appendChild(soundButton);

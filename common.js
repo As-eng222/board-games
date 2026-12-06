@@ -51,3 +51,108 @@ function askFirstPlayer(area, labels, onPick) {
   box.appendChild(random);
   area.appendChild(box);
 }
+
+// ---------- 演出（勝ったときの紙ふぶき・音） ----------
+
+// 小さな音を鳴らす部品。Web Audio（ブラウザで音を作るしくみ）でピッと鳴らすだけなので、音のファイルはいらない。
+// 右上の 🔊 ボタンで消せる（設定は localStorage に覚える）。
+const Sound = (function () {
+  let ctx = null;
+  let muted = false;
+  try {
+    muted = localStorage.getItem("bg-mute") === "1";
+  } catch (e) {
+    /* 覚えられなくてもよい */
+  }
+
+  // 音の高さ（Hz）と長さ（秒）のリスト
+  const TUNES = {
+    move: [[660, 0.06]],
+    card: [[520, 0.04], [780, 0.04]],
+    win: [[523, 0.12], [659, 0.12], [784, 0.12], [1047, 0.3]],
+    lose: [[392, 0.15], [330, 0.15], [262, 0.3]],
+  };
+
+  function play(name) {
+    if (muted || !TUNES[name]) return;
+    try {
+      ctx = ctx || new (window.AudioContext || window.webkitAudioContext)();
+      let t = ctx.currentTime;
+      for (const [freq, len] of TUNES[name]) {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.15, t);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + len);
+        osc.connect(gain).connect(ctx.destination);
+        osc.start(t);
+        osc.stop(t + len);
+        t += len * 0.9;
+      }
+    } catch (e) {
+      /* 音が出せない端末でも遊べる */
+    }
+  }
+
+  function toggle() {
+    muted = !muted;
+    try {
+      localStorage.setItem("bg-mute", muted ? "1" : "0");
+    } catch (e) {
+      /* 覚えられなくてもよい */
+    }
+    return muted;
+  }
+
+  return {
+    play: play,
+    toggle: toggle,
+    isMuted: function () {
+      return muted;
+    },
+  };
+})();
+
+// 勝ったときに、画面いっぱいに紙ふぶきと大きな文字を出す。
+// 2.5秒で消える。押してもすぐ消える。
+// sad が true のとき（CP に負けたときなど）は、紙ふぶきなしで、ざんねんな音にする。
+function celebrate(text, sad) {
+  const old = document.querySelector(".celebrate");
+  if (old) old.remove();
+  const layer = makeElement("div", "celebrate");
+  const colors = ["#e0524f", "#f2b705", "#3a9a5b", "#3c6fd1", "#9b59b6", "#ff8fb1"];
+  for (let i = 0; i < (sad ? 0 : 60); i++) {
+    const piece = makeElement("i", "confetti");
+    piece.style.left = Math.random() * 100 + "%";
+    piece.style.background = colors[i % colors.length];
+    piece.style.animationDelay = Math.random() * 0.6 + "s";
+    piece.style.animationDuration = 1.6 + Math.random() * 1.2 + "s";
+    piece.style.setProperty("--spin", Math.floor(Math.random() * 720 - 360) + "deg");
+    piece.style.setProperty("--drift", Math.floor(Math.random() * 160 - 80) + "px");
+    layer.appendChild(piece);
+  }
+  layer.appendChild(makeElement("div", "celebrate-text", text));
+  layer.addEventListener("click", function () {
+    layer.remove();
+  });
+  document.body.appendChild(layer);
+  Sound.play(sad ? "lose" : "win");
+  setTimeout(function () {
+    layer.classList.add("celebrate-out");
+  }, 2200);
+  setTimeout(function () {
+    layer.remove();
+  }, 2700);
+}
+
+// 同じゲームで何回も描き直しても、お祝いは1回だけにする。
+// token には、そのゲームの state（状態のオブジェクト）を渡す。一度お祝いした state は覚えておく。
+const cheeredTokens = new WeakSet(); // WeakSet = 「見たことのあるオブジェクト」を覚える入れ物（Python の set に近い）
+function cheerOnce(token, text, sad) {
+  if (!token || cheeredTokens.has(token)) return;
+  cheeredTokens.add(token);
+  setTimeout(function () {
+    celebrate(text, sad);
+  }, 0);
+}

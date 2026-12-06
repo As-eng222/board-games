@@ -375,6 +375,7 @@
   // net.seat: この端末の人の番号。local は null、親機が盤を映すだけなら -1
   let net = { role: "local", seat: null };
   let screen = "menu"; // menu / host-lobby / join / client-wait / game
+  let cheered = false; // 勝ったときのお祝いをもう出したか
   let ui = { mode: null, offerGive: {}, offerWant: {}, error: "" }; // この端末だけの画面の状態
 
   function resetUi() {
@@ -761,6 +762,14 @@
     }
     status.style.color = COLORS[g.winner !== null ? g.winner : p];
     area.appendChild(status);
+    // 勝ったら1回だけお祝い
+    if (g.winner === null) cheered = false;
+    else if (!cheered) {
+      cheered = true;
+      setTimeout(function () {
+        celebrate(status.textContent);
+      }, 0);
+    }
     if (net.role !== "local") {
       area.appendChild(makeElement("p", "mode-note", net.role === "host" ? "オンライン（部屋コード " + net.code + "）" : "オンライン（子機）"));
     }

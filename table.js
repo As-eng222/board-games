@@ -71,6 +71,8 @@ const Table = (function () {
     let shown = -1; // この端末で交代するとき、今だれの手札を出しているか
     let cpuTimer = null;
     let net = { role: "local" };
+    let fresh = false; // 状態が変わったばかり（次に描くとき、カードや文字を動かす）
+    let cheered = false; // 終わったときのお祝いをもう出したか
 
     // この端末で遊ぶときの人数と CPU の設定
     const local = {
@@ -130,6 +132,7 @@ const Table = (function () {
       ui = {};
       error = "";
       shown = -1;
+      cheered = false;
       changed();
     }
 
@@ -137,8 +140,23 @@ const Table = (function () {
     function changed() {
       if (!alive()) return;
       if (net.role === "host") broadcast();
+      fresh = true;
+      Sound.play("card");
       render();
+      cheerIfOver(state && def.isOver(state));
       scheduleCpu();
+    }
+
+    // 終わった瞬間に1回だけ、画面の「〇〇の勝ち！」の文字で紙ふぶきを出す
+    function cheerIfOver(over) {
+      if (!over) {
+        cheered = false;
+        return;
+      }
+      if (cheered) return;
+      cheered = true;
+      const status = box.querySelector(".tb-play .status");
+      if (status) celebrate(status.textContent);
     }
 
     function scheduleCpu() {
@@ -292,10 +310,13 @@ const Table = (function () {
             net.over = data.over;
             error = "";
             screen = "play";
+            fresh = true;
+            Sound.play("card");
           } else if (data.type === "error") {
             error = data.text;
           }
           render();
+          if (data.type === "state") cheerIfOver(data.over);
         },
         onClose: function () {
           error = "親機との通信が切れたよ";
@@ -553,6 +574,14 @@ const Table = (function () {
     function renderPlay() {
       const holder = el("div", "tb-play");
       box.appendChild(holder);
+      if (fresh) {
+        // 変わったばかりのときだけ、カードが配られる動きをつける（少したったら外す）
+        holder.classList.add("anim");
+        fresh = false;
+        setTimeout(function () {
+          holder.classList.remove("anim");
+        }, 700);
+      }
 
       // 子機: 届いた画面を描くだけ
       if (net.role === "client") {

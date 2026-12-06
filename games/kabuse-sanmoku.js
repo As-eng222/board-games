@@ -380,6 +380,8 @@
     state.pos = result.pos;
     state.selected = null;
     state.lastMove = move;
+    state.fresh = true; // 次に描くとき、置いたコマをポンと動かす
+    Sound.play("move");
 
     if (result.winner !== null) {
       let message = N + "つそろった！";
@@ -605,6 +607,10 @@
     if (state.winner !== null) {
       board.classList.add("finished");
     }
+    if (state.fresh) {
+      board.classList.add("anim");
+      state.fresh = false;
+    }
     board.style.gridTemplateColumns = "repeat(" + N + ", 1fr)";
     for (let row = 0; row < N; row++) {
       for (let col = 0; col < N; col++) {
@@ -720,12 +726,18 @@
       renderModeSelect();
       return;
     }
-    area.appendChild(renderStatus());
+    const status = renderStatus();
+    area.appendChild(status);
     area.appendChild(renderHand(1));
     area.appendChild(renderBoard());
     area.appendChild(renderHand(0));
     area.appendChild(renderButtons());
     area.appendChild(renderHowToPlay());
+    // 勝負がついたら1回だけお祝い（CP に負けたときはざんねん）
+    if (state.winner !== null && state.winner !== "draw" && !state.cheered) {
+      state.cheered = true;
+      celebrate(status.textContent, MODES[modeKey].cpu && state.winner === CPU_PLAYER);
+    }
   }
 
   const HOW_TO_PLAY = `

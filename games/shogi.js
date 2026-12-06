@@ -310,6 +310,8 @@
     state.history.push({ pos: state.pos, last: state.last });
     state.pos = makeMove(state.pos, m);
     state.last = m;
+    state.fresh = true;
+    Sound.play("move");
     state.selected = null;
     state.asking = null;
     if (legalMoves(state.pos).length === 0) {
@@ -433,6 +435,10 @@
 
     const moves = myMoves();
     const board = makeElement("div", "sg-board");
+    if (state.fresh) {
+      board.classList.add("anim");
+      state.fresh = false;
+    }
     for (let i = 0; i < 9; i++) {
       for (let j = 0; j < 9; j++) {
         const r = flip ? 8 - i : i;
@@ -502,6 +508,10 @@
     buttons.appendChild(modeButton);
     area.appendChild(buttons);
     area.appendChild(rules());
+    if (state.result && !state.cheered) {
+      state.cheered = true;
+      celebrate(status.textContent, MODES[modeKey].cpu && state.result.winner === cpuSide);
+    }
   }
 
   function rules() {

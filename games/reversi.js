@@ -170,8 +170,11 @@
 
   function move(r, c) {
     state.history.push({ board: state.board, current: state.current, last: state.last, message: state.message });
+    state.flipped = flips(state.board, r, c, state.current); // 裏返るマス（くるっと動かす用）
     state.board = play(state.board, r, c, state.current);
     state.last = [r, c];
+    state.fresh = true;
+    Sound.play("move");
     afterMove();
   }
 
@@ -238,6 +241,10 @@
 
     const hints = state.over || isCpuTurn() ? [] : legalMoves(state.board, state.current);
     const board = makeElement("div", "rv-board");
+    if (state.fresh) {
+      board.classList.add("anim");
+      state.fresh = false;
+    }
     for (let r = 0; r < SIZE; r++) {
       for (let c = 0; c < SIZE; c++) {
         const cell = makeElement("button", "rv-cell");
@@ -245,6 +252,7 @@
         if (v !== null) cell.appendChild(makeElement("div", "rv-stone " + CLASSES[v]));
         else if (hints.some(([y, x]) => y === r && x === c)) cell.appendChild(makeElement("div", "rv-hint"));
         if (state.last && state.last[0] === r && state.last[1] === c) cell.classList.add("rv-last");
+        if ((state.flipped || []).some(([y, x]) => y === r && x === c)) cell.classList.add("rv-flip");
         cell.addEventListener("click", function () {
           if (state.over || isCpuTurn()) return;
           if (!flips(state.board, r, c, state.current).length) return;
@@ -274,6 +282,10 @@
     });
     buttons.appendChild(modeButton);
     area.appendChild(buttons);
+    if (state.over && n[0] !== n[1] && !state.cheered) {
+      state.cheered = true;
+      celebrate(status.textContent, MODES[modeKey].cpu && (n[0] > n[1] ? 0 : 1) === cpuPlayer);
+    }
   }
 
   function pickFirst() {

@@ -233,6 +233,7 @@
       return f.length === 13;
     });
     area.appendChild(makeElement("p", "status", done ? "クリア！ おめでとう！ （" + state.moves + "手）" : "手数: " + state.moves));
+    if (done) cheerOnce(state, "クリア！ おめでとう！");
 
     const table = makeElement("div", "solitaire");
 

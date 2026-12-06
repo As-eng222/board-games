@@ -21,6 +21,7 @@ header {
   color: white;
   text-align: center;
   padding: 12px;
+  position: relative;
 }
 
 header h1 {
@@ -1655,4 +1656,197 @@ button.tc {
 
 .room-box .tb-error {
   color: #ffd2c8;
+}
+
+/* ---------- 演出 ---------- */
+
+.celebrate {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  overflow: hidden;
+  background: rgba(0, 0, 0, 0.15);
+  transition: opacity 0.5s;
+}
+
+.celebrate-out {
+  opacity: 0;
+}
+
+.celebrate-text {
+  position: relative;
+  background: white;
+  color: #5b4636;
+  font-size: clamp(1.4rem, 6vw, 2.4rem);
+  font-weight: bold;
+  padding: 18px 28px;
+  border-radius: 20px;
+  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.3);
+  text-align: center;
+  max-width: 86vw;
+  animation: pop-in 0.5s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+
+.confetti {
+  position: absolute;
+  top: -20px;
+  width: 10px;
+  height: 16px;
+  border-radius: 2px;
+  animation: confetti-fall linear forwards;
+}
+
+@keyframes confetti-fall {
+  to {
+    transform: translate(var(--drift), 110vh) rotate(var(--spin));
+  }
+}
+
+@keyframes pop-in {
+  from {
+    transform: scale(0.3);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+/* 置いたばかりのコマ・カードがポンと出る */
+@keyframes pop {
+  0% {
+    transform: scale(0.4);
+  }
+  70% {
+    transform: scale(1.15);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+/* 落ちもの四目: 上から落ちてくる（--fall に落ちる段の数を入れる） */
+@keyframes drop-fall {
+  from {
+    transform: translateY(calc(var(--fall) * -112%));
+  }
+  60% {
+    transform: translateY(0);
+  }
+  80% {
+    transform: translateY(-8%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+/* リバーシ: くるっと裏返る */
+@keyframes flip {
+  0% {
+    transform: rotateY(0);
+  }
+  50% {
+    transform: rotateY(90deg);
+  }
+  100% {
+    transform: rotateY(0);
+  }
+}
+
+/* カードが配られてくる */
+@keyframes deal {
+  from {
+    transform: translateY(-30px) rotate(-12deg);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+/* 番が変わったときの文字 */
+@keyframes nudge {
+  0% {
+    transform: translateY(-6px);
+    opacity: 0.3;
+  }
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+
+.anim .cell.last-to .piece,
+.anim .rv-last .rv-stone,
+.anim .ch-last .ch-piece,
+.anim .sg-last .sg-piece {
+  animation: pop 0.35s ease-out;
+}
+
+.anim .sg-last .sg-upside {
+  animation: none;
+}
+
+.anim .drop-cell.last .drop-piece {
+  animation: drop-fall 0.45s ease-in;
+}
+
+.anim .rv-flip .rv-stone {
+  animation: flip 0.4s ease-in-out;
+}
+
+.tc-deal {
+  animation: deal 0.35s ease-out both;
+}
+
+.status.anim-status {
+  animation: nudge 0.3s ease-out;
+}
+
+.tb-pass {
+  animation: pop-in 0.35s ease-out;
+}
+
+.sound-button {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+  background: rgba(255, 255, 255, 0.15);
+  color: white;
+  border: none;
+  border-radius: 999px;
+  font-size: 1.1rem;
+  padding: 4px 10px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .anim *,
+  .tc-deal,
+  .status.anim-status,
+  .celebrate-text,
+  .tb-pass {
+    animation: none !important;
+  }
+  .confetti {
+    display: none;
+  }
+}
+
+.anim .tb-field .tc,
+.anim .highlow-field .tc,
+.anim .pageone-field .tc,
+.anim .shinkei-grid .tc-selected {
+  animation: deal 0.35s ease-out both;
+}
+
+.anim .status {
+  animation: nudge 0.3s ease-out;
 }

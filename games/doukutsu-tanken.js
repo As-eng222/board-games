@@ -301,6 +301,7 @@
         const best = Math.max(...g.players.map(function (p) { return p.score; }));
         const winners = g.players.map(function (p, i) { return p.score === best ? NAMES[i] : null; }).filter(Boolean);
         status.textContent = "おしまい！ " + winners.join("・") + "の勝ち！（" + best + " 点）";
+        cheerOnce(g, status.textContent);
         const again = makeElement("button", "big-button", "もう一回あそぶ");
         again.addEventListener("click", pickFirstAndStart);
         buttons.appendChild(again);

@@ -203,6 +203,8 @@
     if (row < 0) return;
     state.board[row][col] = state.current;
     state.last = [row, col];
+    state.fresh = true;
+    Sound.play("move");
     const line = findLineAt(state.board, row, col);
     if (line) {
       state.winner = state.current;
@@ -288,6 +290,10 @@
     area.appendChild(status);
 
     const board = makeElement("div", "drop-board");
+    if (state.fresh) {
+      board.classList.add("anim");
+      state.fresh = false;
+    }
     board.style.gridTemplateColumns = "repeat(" + COLS + ", 1fr)";
     for (let r = 0; r < ROWS; r++) {
       for (let c = 0; c < COLS; c++) {
@@ -301,6 +307,7 @@
         }
         if (state.last && state.last[0] === r && state.last[1] === c) {
           cell.classList.add("last");
+          cell.style.setProperty("--fall", r + 1); // 何段落ちるか（落ちる動きに使う）
         }
         cell.addEventListener("click", function () {
           clickCol(c);
@@ -326,6 +333,10 @@
     });
     buttons.appendChild(modeButton);
     area.appendChild(buttons);
+    if (state.winner !== null && state.winner !== "draw" && !state.cheered) {
+      state.cheered = true;
+      celebrate(status.textContent, MODES[modeKey].cpu && state.winner === CPU_PLAYER);
+    }
   }
 
   GAMES.push({

@@ -250,6 +250,7 @@
     const status = makeElement("p", "status");
     if (state.winner !== null) {
       status.textContent = label(state.winner) + "の勝ち！";
+      cheerOnce(state, status.textContent);
       status.classList.add(COLORS[state.winner]);
     } else if (isCpuTurn()) {
       status.textContent = label(CPU_PLAYER) + "が考え中…";

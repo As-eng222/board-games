@@ -62,6 +62,7 @@
       text = "クリア！ " + state.moves + " 手" + (state.moves === best ? "（最短！）" : "");
     }
     area.appendChild(makeElement("p", "status", text));
+    if (state.done) cheerOnce(state, text);
 
     const board = makeElement("div", "hanoi");
     for (let peg = 0; peg < 3; peg++) {

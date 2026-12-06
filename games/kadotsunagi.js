@@ -276,6 +276,7 @@
       const winners = [];
       for (let p = 0; p < players; p++) if (scores[p] === best) winners.push(NAMES[p]);
       status.textContent = "おしまい！ " + winners.join("・") + "の勝ち！";
+      cheerOnce(state, status.textContent);
     } else {
       status.textContent = NAMES[state.current] + "の番です" + (state.piece === null ? "（下からブロックを選んでね）" : "（盤に置いてね）");
       status.classList.add(COLORS[state.current]);
