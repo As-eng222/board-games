@@ -138,6 +138,7 @@ const Cards = (function () {
     running = null;
     area._trumpToken = null;
     area.innerHTML = "";
+    if (typeof Room !== "undefined" && Room.role === "host") Room.openGame("trump", null); // 子機も遊びの一覧へ
     area.appendChild(makeElement("p", "status", "どの遊びにする？"));
     const list = makeElement("ul", "trump-list");
     TRUMP_GAMES.forEach(function (game) {
@@ -156,6 +157,9 @@ const Cards = (function () {
   }
 
   function playOne(area, game) {
+    if (running) running.stop();
+    running = null;
+    if (typeof Room !== "undefined" && Room.role === "host") Room.openGame("trump", game.id); // 子機も同じ遊びへ
     area.innerHTML = "";
     const top = makeElement("div", "trump-top");
     const back = makeElement("button", "small-button", "← トランプの遊び一覧");
@@ -179,15 +183,24 @@ const Cards = (function () {
     });
   }
 
+  // sub が遊びの id ならその遊びを、null なら遊びの一覧を開く
+  function openSub(area, sub) {
+    const game = sub && TRUMP_GAMES.find((g) => g.id === sub);
+    if (game) playOne(area, game);
+    else showList(area);
+  }
+
   GAMES.push({
     id: "trump",
     name: "トランプ",
     players: "1〜6",
     description: "神経衰弱・ババ抜き・七並べ・大富豪 など、いろんなトランプ遊び。CPU やオンラインでも遊べる",
     howToPlay: "",
-    start: function (area) {
+    online: true, // みんなの部屋で、子機も一緒に開く
+    start: function (area, options) {
       area._trumpToken = null;
-      showList(area);
+      openSub(area, options && options.sub);
     },
+    openSub: openSub,
   });
 })();

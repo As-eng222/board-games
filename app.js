@@ -9,6 +9,7 @@ const play = document.getElementById("play");
 const gameTitle = document.getElementById("game-title");
 const gameArea = document.getElementById("game-area");
 const backButton = document.getElementById("back-button");
+const roomBox = document.getElementById("room-box");
 
 // 一覧を作る。
 // Python なら: for game in GAMES: ...
@@ -41,20 +42,135 @@ function showMenu() {
 }
 
 // ゲームを始める。遊ぶ場所を空にして、そのゲームの start を呼ぶ。
-function startGame(game) {
+// options.sub … トランプのように、中でさらに遊びを選ぶゲームのとき、どれを開くか
+function startGame(game, options) {
   gameTitle.textContent = game.name;
   gameArea.innerHTML = "";
   gameArea.dataset.game = game.id; // 今どのゲームか（キー操作を使うゲームが確かめる用）
-  game.start(gameArea);
 
   menu.hidden = true;
   play.hidden = false;
+
+  // 部屋の親機なら、子機のみんなにも同じゲームを開いてもらう
+  if (Room.role === "host") Room.openGame(game.id, null);
+
+  // 部屋の子機で、オンラインに対応していないゲームなら、待つだけ
+  if (Room.role === "client" && !game.online) {
+    gameArea.appendChild(makeElement("p", "status", "親機の人が「" + game.name + "」で遊びよるよ"));
+    gameArea.appendChild(makeElement("p", "mode-note", "このゲームはスマホをつないで遊ぶゲームじゃないけぇ、親機の画面を見てね。次のゲームが始まったら自動で開くよ。"));
+    return;
+  }
+  game.start(gameArea, options || {});
 }
 
 backButton.addEventListener("click", function () {
   gameArea.dataset.game = "";
+  if (Room.role === "host") Room.openGame(null);
   showMenu();
 });
+
+// ---------- みんなの部屋（一覧画面で作る部屋） ----------
+
+function savedName() {
+  try {
+    return localStorage.getItem("bg-name") || "";
+  } catch (e) {
+    return "";
+  }
+}
+
+function showRoom() {
+  roomBox.innerHTML = "";
+  roomBox.appendChild(makeElement("h3", "room-title", "📱 みんなのスマホで遊ぶ部屋"));
+  if (typeof Online === "undefined" || !Online.available()) {
+    roomBox.appendChild(makeElement("p", "mode-note", "インターネットにつながっとるときだけ使えるよ"));
+    return;
+  }
+  if (Room.role === "host") {
+    roomBox.appendChild(makeElement("p", "room-code", Room.code || "…"));
+    roomBox.appendChild(makeElement("p", "mode-note", "ほかのスマホで「部屋に入る」→ このコードを入れてね。ゲームを選ぶと、みんなのスマホにも同じゲームが開くよ。"));
+    roomBox.appendChild(makeElement("p", "room-names", "いる人: " + Room.names.join("、")));
+  } else if (Room.role === "client") {
+    roomBox.appendChild(makeElement("p", "room-names", "部屋 " + Room.code + " に入っとるよ（" + Room.name + "）"));
+    roomBox.appendChild(makeElement("p", "mode-note", "親機の人がゲームを選ぶと、自動で開くよ。"));
+    if (Room.names.length) roomBox.appendChild(makeElement("p", "room-names", "いる人: " + Room.names.join("、")));
+  } else {
+    const row = makeElement("div", "room-form");
+    const name = makeElement("input");
+    name.placeholder = "なまえ";
+    name.maxLength = 10;
+    name.value = savedName();
+    const code = makeElement("input");
+    code.placeholder = "部屋コード";
+    code.maxLength = 4;
+    code.autocapitalize = "characters";
+    const getName = function () {
+      const n = name.value.trim();
+      if (!n) {
+        Room.error = "なまえを入れてね";
+        showRoom();
+        return null;
+      }
+      try {
+        localStorage.setItem("bg-name", n);
+      } catch (e) {
+        /* 保存できなくてもよい */
+      }
+      return n;
+    };
+    const create = makeElement("button", "small-button", "部屋を作る（親機）");
+    create.addEventListener("click", function () {
+      const n = getName();
+      if (n) Room.create(n);
+    });
+    const join = makeElement("button", "small-button", "部屋に入る");
+    join.addEventListener("click", function () {
+      const n = getName();
+      if (!n) return;
+      if (code.value.trim().length !== 4) {
+        Room.error = "部屋コードは4文字だよ";
+        showRoom();
+        return;
+      }
+      Room.join(code.value, n);
+    });
+    row.appendChild(name);
+    row.appendChild(create);
+    row.appendChild(code);
+    row.appendChild(join);
+    roomBox.appendChild(row);
+  }
+  if (Room.error) roomBox.appendChild(makeElement("p", "tb-error", Room.error));
+  if (Room.role) {
+    const leave = makeElement("button", "small-button", Room.role === "host" ? "部屋をとじる" : "部屋を出る");
+    leave.addEventListener("click", function () {
+      Room.error = "";
+      Room.leave();
+    });
+    roomBox.appendChild(leave);
+  }
+}
+
+Room.onChange(showRoom);
+
+// 子機: 親機がゲームを開いた・一覧にもどった
+Room.onOpen(function (id, sub) {
+  if (!id) {
+    gameArea.dataset.game = "";
+    showMenu();
+    return;
+  }
+  const game = GAMES.find((g) => g.id === id);
+  if (!game) return;
+  // 同じゲームをもう開いとって、中の遊びを変えるだけなら、ゲームに任せる
+  if (gameArea.dataset.game === id && game.openSub) {
+    game.openSub(gameArea, sub);
+    return;
+  }
+  startGame(game, { sub: sub });
+});
+
+showRoom();
 
 // ページを開いたら、まず一覧を出す
 showMenu();

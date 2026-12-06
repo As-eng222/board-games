@@ -328,6 +328,7 @@
     players: "4〜8",
     description: "夜にプリンを食べたのはだれ？サイコロの時間に目をさまして、朝に犯人さがし。オンライン向き",
     howToPlay: "",
+    online: true,
     start: function (area) {
       const token = {};
       area._purinToken = token;

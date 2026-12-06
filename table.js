@@ -204,7 +204,11 @@ const Table = (function () {
       error = "";
       net = { role: "host", members: [], hostPlays: true, hostName: savedName() || "親機", cpuCount: 0, code: "" };
       screen = "host-lobby";
-      net.link = Online.host({
+      // 一覧画面で作った「みんなの部屋」があれば、それを使う（部屋を作り直さない）
+      const inRoom = typeof Room !== "undefined" && Room.role === "host";
+      if (inRoom) net.hostName = Room.name;
+      net.inRoom = inRoom;
+      net.link = (inRoom ? Room.hostLink : Online.host)({
         onReady: function (code) {
           net.code = code;
           render();
@@ -270,8 +274,9 @@ const Table = (function () {
     function joinRoom(code, name) {
       error = "";
       saveName(name);
-      net = { role: "client", view: null, seat: -1, over: false, lobby: [] };
-      net.link = Online.join(code, name, {
+      const inRoom = typeof Room !== "undefined" && Room.role === "client";
+      net = { role: "client", view: null, seat: -1, over: false, lobby: [], inRoom: inRoom };
+      const handlers = {
         onOpen: function () {
           screen = "client-wait";
           render();
@@ -300,7 +305,8 @@ const Table = (function () {
           error = text;
           render();
         },
-      });
+      };
+      net.link = inRoom ? Room.clientLink(handlers) : Online.join(code, name, handlers);
       render();
     }
 
@@ -435,9 +441,14 @@ const Table = (function () {
     }
 
     function renderHostLobby() {
-      box.appendChild(el("p", "status", net.code ? "部屋コード" : "部屋を作りよるよ…"));
-      if (net.code) box.appendChild(el("p", "tb-code", net.code));
-      box.appendChild(el("p", "mode-note", "ほかのスマホで「部屋に入る」を押して、このコードを入れてね"));
+      if (net.inRoom) {
+        box.appendChild(el("p", "status", "部屋 " + net.code + " のみんなで遊ぶよ"));
+        box.appendChild(el("p", "mode-note", "みんなのスマホにもこのゲームが開いたよ。名前が出そろったら始めてね"));
+      } else {
+        box.appendChild(el("p", "status", net.code ? "部屋コード" : "部屋を作りよるよ…"));
+        if (net.code) box.appendChild(el("p", "tb-code", net.code));
+        box.appendChild(el("p", "mode-note", "ほかのスマホで「部屋に入る」を押して、このコードを入れてね"));
+      }
 
       const me = el("div", "tb-seat");
       const check = el("input");
@@ -494,7 +505,7 @@ const Table = (function () {
       startButton.disabled = n < def.min || n > def.max;
       row.appendChild(startButton);
       if (n < def.min || n > def.max) row.appendChild(el("p", "mode-note", def.min + "〜" + def.max + "人で遊べるよ"));
-      row.appendChild(button("small-button", "部屋をとじる", leaveOnline));
+      if (!net.inRoom) row.appendChild(button("small-button", "部屋をとじる", leaveOnline));
       box.appendChild(row);
     }
 
@@ -536,7 +547,7 @@ const Table = (function () {
       box.appendChild(el("p", "mode-note", "親機の人が「始める」を押すのを待ってね"));
       if (net.lobby.length) box.appendChild(el("p", "tb-lobby", "参加: " + net.lobby.join("、")));
       box.appendChild(errorLine());
-      box.appendChild(el("div", "mode-select")).appendChild(button("small-button", "部屋を出る", leaveOnline));
+      if (!net.inRoom) box.appendChild(el("div", "mode-select")).appendChild(button("small-button", "部屋を出る", leaveOnline));
     }
 
     function renderPlay() {
@@ -558,7 +569,7 @@ const Table = (function () {
         });
         box.appendChild(errorLine());
         if (net.over) box.appendChild(el("p", "mode-note", "親機の人が「もう1回」を押すと次が始まるよ"));
-        box.appendChild(el("div", "mode-select")).appendChild(button("small-button", "部屋を出る", leaveOnline));
+        if (!net.inRoom) box.appendChild(el("div", "mode-select")).appendChild(button("small-button", "部屋を出る", leaveOnline));
         return;
       }
 
@@ -612,7 +623,7 @@ const Table = (function () {
           );
         }
       }
-      if (net.role === "host") row.appendChild(button("small-button", "部屋をとじる", leaveOnline));
+      if (net.role === "host" && !net.inRoom) row.appendChild(button("small-button", "部屋をとじる", leaveOnline));
       box.appendChild(row);
     }
 
@@ -633,7 +644,10 @@ const Table = (function () {
       }
     }
 
-    render();
+    // みんなの部屋に入っていたら、設定画面をとばして、すぐ部屋の画面へ
+    if (typeof Room !== "undefined" && Room.role === "host") startHost();
+    else if (typeof Room !== "undefined" && Room.role === "client") joinRoom("", Room.name);
+    else render();
     return { stop: stopAll };
   }
 

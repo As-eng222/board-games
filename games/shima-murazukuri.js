@@ -426,10 +426,12 @@
   }
 
   function startHost() {
-    net = { role: "host", seat: null, members: [], hostPlays: true, hostName: "親機の人", code: null, link: null };
+    // 一覧画面の「みんなの部屋」に入っていたら、その部屋を使う
+    const inRoom = typeof Room !== "undefined" && Room.role === "host";
+    net = { role: "host", seat: null, members: [], hostPlays: true, hostName: inRoom ? Room.name : "親機の人", code: null, link: null, inRoom: inRoom };
     screen = "host-lobby";
     ui.error = "";
-    net.link = Online.host({
+    net.link = (inRoom ? Room.hostLink : Online.host)({
       onReady: function (code) {
         net.code = code;
         render();
@@ -505,11 +507,12 @@
   // ---------- 子機 ----------
 
   function joinRoom(code, name) {
-    net = { role: "client", seat: null, link: null };
+    const inRoom = typeof Room !== "undefined" && Room.role === "client";
+    net = { role: "client", seat: null, link: null, inRoom: inRoom };
     screen = "client-wait";
     ui.error = "";
     ui.waitNames = [];
-    net.link = Online.join(code, name, {
+    const handlers = {
       onOpen: function () {
         render();
       },
@@ -534,7 +537,8 @@
         screen = "join";
         render();
       },
-    });
+    };
+    net.link = inRoom ? Room.clientLink(handlers) : Online.join(code, name, handlers);
     render();
   }
 
@@ -862,9 +866,14 @@
   }
 
   function renderHostLobby() {
-    area.appendChild(makeElement("p", "status", "部屋を作ったよ"));
-    area.appendChild(makeElement("p", "shima-code", net.code ? net.code : "…"));
-    area.appendChild(makeElement("p", "mode-note", "みんなは自分のスマホで同じアプリを開いて「部屋に入る」→ この部屋コードを入れてね"));
+    if (net.inRoom) {
+      area.appendChild(makeElement("p", "status", "部屋 " + net.code + " のみんなで遊ぶよ"));
+      area.appendChild(makeElement("p", "mode-note", "みんなのスマホにもこのゲームが開いたよ。名前が出そろったら始めてね"));
+    } else {
+      area.appendChild(makeElement("p", "status", "部屋を作ったよ"));
+      area.appendChild(makeElement("p", "shima-code", net.code ? net.code : "…"));
+      area.appendChild(makeElement("p", "mode-note", "みんなは自分のスマホで同じアプリを開いて「部屋に入る」→ この部屋コードを入れてね"));
+    }
     if (ui.error) area.appendChild(makeElement("p", "mode-note shima-error", ui.error));
 
     const me = makeElement("div", "shima-lobby-me");
@@ -970,6 +979,7 @@
     players: "2〜4",
     description: "サイコロで資源を集めて、道・家・町を作って村を広げる。オンラインで手札をかくして遊べる",
     howToPlay: "",
+    online: true,
     start: function (gameArea) {
       area = gameArea;
       if (net.link) net.link.close();
@@ -977,7 +987,10 @@
       g = null;
       screen = "menu";
       resetUi();
-      render();
+      // みんなの部屋に入っていたら、すぐ部屋の画面へ
+      if (typeof Room !== "undefined" && Room.role === "host") startHost();
+      else if (typeof Room !== "undefined" && Room.role === "client") joinRoom("", Room.name);
+      else render();
     },
   });
 })();
