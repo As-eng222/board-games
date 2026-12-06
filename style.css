@@ -622,3 +622,51 @@ button {
 .kado-mini-cell {
   aspect-ratio: 1;
 }
+
+/* ---------- すきまパズル ---------- */
+
+.sukima-board {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 2px;
+  width: min(100%, 45vh);
+  margin: 8px auto;
+  background: #b9a58a;
+  padding: 4px;
+  border-radius: 8px;
+  box-sizing: border-box;
+}
+
+.sukima-cell {
+  aspect-ratio: 1;
+  background: #8a7155; /* すきま以外は茶色 */
+  border-radius: 3px;
+}
+
+.sukima-cell.hole {
+  background: #fffaf0;
+}
+
+.sukima-cell.preview-ok {
+  opacity: 0.6;
+}
+
+.sukima-cell.preview-ng {
+  box-shadow: inset 0 0 0 3px #e0524f;
+}
+
+.sukima-timer {
+  text-align: center;
+  font-size: 1.6rem;
+  font-weight: bold;
+  margin: 0;
+}
+
+.kado-piece.used {
+  opacity: 0.3;
+}
+
+.sukima-result {
+  font-size: 1.2rem;
+  line-height: 2;
+}
