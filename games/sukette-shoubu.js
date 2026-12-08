@@ -12,7 +12,7 @@
 
 (function () {
   const START_COINS = 4;
-  const ROUND_OPTIONS = [5, 6, 7];
+  const ROUNDS = 7; // 元の遊びと同じ7ラウンド（場のどんぐり 1×6 ＋ 最後に2）
 
   function shuffle(list) {
     for (let i = list.length - 1; i > 0; i--) {
@@ -26,7 +26,7 @@
     const s = {
       names: names,
       coins: names.map(() => START_COINS),
-      rounds: opts.rounds || 6,
+      rounds: ROUNDS,
       round: 0,
       starter: first,
       carry: 0, // だれも勝負しなかったときに、次へ持ちこすどんぐり
@@ -37,9 +37,12 @@
     return s;
   }
 
-  // 最後のラウンドだけ、場に出るどんぐりが多い
+  // 最後のラウンドだけ、場に出るどんぐりも、勝負に出すどんぐりも2こ
   function bonus(s) {
-    return s.round === s.rounds ? 3 : 1;
+    return s.round === s.rounds ? 2 : 1;
+  }
+  function betCost(s, seat) {
+    return Math.min(s.round === s.rounds ? 2 : 1, s.coins[seat]);
   }
 
   function newRound(s) {
@@ -62,7 +65,11 @@
     s.current = (s.current + 1) % s.names.length;
     s.done++;
     if (s.done < s.names.length) {
-      // どんぐりがない人は勝負できないので、自動でおりる
+      // どんぐりがなくなった人は脱落。何もせずとばす
+      if (s.phase === "pick" && s.coins[s.current] === 0) {
+        next(s);
+        return;
+      }
       if (s.phase === "bet" && s.coins[s.current] === 0) {
         s.bets[s.current] = false;
         s.log.push(s.names[s.current] + " はどんぐりがないので見学");
@@ -95,23 +102,31 @@
       const low = players.reduce((a, b) => (s.hands[b] < s.hands[a] ? b : a));
       const totals = {};
       players.forEach((i) => (totals[i] = s.hands[i] + (players.length > 1 && i === low ? s.helper : 0)));
-      // いちばん大きい合計。同じなら、もとの数字が小さい人（逆転した人）の勝ち
+      // いちばん大きい合計。同じなら、このラウンドで先の順番の人の勝ち
+      const n = s.names.length;
+      const order = (i) => (i - s.starter + n) % n;
       let winner = players[0];
       players.forEach(function (i) {
-        if (totals[i] > totals[winner] || (totals[i] === totals[winner] && s.hands[i] < s.hands[winner])) winner = i;
+        if (totals[i] > totals[winner] || (totals[i] === totals[winner] && order(i) < order(winner))) winner = i;
       });
+      s.lastWinner = winner;
       s.coins[winner] += s.pot;
       s.result = { players: players, totals: totals, low: players.length > 1 ? low : -1, winner: winner, pot: s.pot };
       s.log.push(s.names[winner] + " の勝ち！どんぐり " + s.pot + " こゲット");
     }
-    if (s.round >= s.rounds) s.over = true;
+    if (s.round >= s.rounds || s.coins.filter((c) => c > 0).length <= 1) s.over = true;
   }
 
   function apply(s, a, seat) {
     if (s.over) return "もう終わったよ";
     if (s.phase === "reveal") {
       if (a.type !== "next") return "次のラウンドボタンを押してね";
-      s.starter = (s.starter + 1) % s.names.length;
+      // 勝った人が次のラウンドの1番目。だれも勝負しなかったら次の人へ
+      if (s.result && s.result.winner >= 0) s.starter = s.result.winner;
+      else {
+        do s.starter = (s.starter + 1) % s.names.length;
+        while (s.coins[s.starter] === 0);
+      }
       newRound(s);
       return null;
     }
@@ -150,8 +165,9 @@
       if (a.yes && s.coins[seat] < 1) return "どんぐりが足りんよ";
       s.bets[seat] = !!a.yes;
       if (a.yes) {
-        s.coins[seat]--;
-        s.pot++;
+        const cost = betCost(s, seat);
+        s.coins[seat] -= cost;
+        s.pot += cost;
       }
       s.log.push(s.names[seat] + (a.yes ? " は勝負！" : " はおりた"));
       next(s);
@@ -293,7 +309,7 @@
         row.appendChild(btn("big-button", me.card + " をのこす", () => ctx.act({ type: "keep", which: "old" })));
         row.appendChild(btn("big-button", me.drawn + " をのこす", () => ctx.act({ type: "keep", which: "new" })));
       } else if (v.phase === "bet") {
-        row.appendChild(btn("big-button", "🔥 勝負（🌰1）", () => ctx.act({ type: "bet", yes: true })));
+        row.appendChild(btn("big-button", "🔥 勝負（🌰" + (v.round === v.rounds ? Math.min(2, v.coins[v.current]) : 1) + "）", () => ctx.act({ type: "bet", yes: true })));
         row.appendChild(btn("big-button", "💤 おりる", () => ctx.act({ type: "bet", yes: false })));
       }
       box.appendChild(row);
@@ -332,26 +348,15 @@
     max: 6,
     hidden: true,
     cpu: true,
-    options: [
-      {
-        key: "rounds",
-        label: "ラウンド数",
-        choices: [
-          { label: "6回", value: 6 },
-          { label: "5回", value: 5 },
-          { label: "7回", value: 7 },
-        ],
-      },
-    ],
     rules:
       "<p>カードは 1〜15 が1枚ずつ。みんな1枚ずつ持って（ほかの人には見せない）、まん中に「すけっと」カードを1枚表にする。どんぐりは1人 " +
       START_COINS +
-      " こから。</p>" +
+      " こから。全部で <b>7ラウンド</b>。</p>" +
       "<p><b>① 順番に1回ずつ</b>、どちらかをする。</p>" +
-      "<ul><li>山から1枚引いて、2枚のうち1枚を表にしてすてる</li><li>山から1枚めくって、新しい「すけっと」にする</li></ul>" +
-      "<p><b>② 順番に</b>、どんぐり1こを出して「勝負」するか「おりる」かを決める。場にはラウンドごとにどんぐり1こ（最後のラウンドは3こ）がおまけで出る。</p>" +
-      "<p><b>③ 勝負した人だけ</b>カードを見せる。いちばん小さい数字の人には、すけっとの数字が足される！合計がいちばん大きい人が、場のどんぐりを全部もらう（同じなら、もとの数字が小さい人の勝ち）。1人しか勝負せんかったらその人の勝ち。だれも勝負せんかったら、どんぐりは次へ持ちこし。</p>" +
-      "<p>決めたラウンド数が終わって、どんぐりがいちばん多い人の勝ち。</p>",
+      "<ul><li>山から1枚引いて、2枚のうち1枚をのこし、もう1枚は表にしてすてる</li><li>山の1枚を、新しい「すけっと」にする</li></ul>" +
+      "<p><b>② 順番に</b>、どんぐり1こを出して「勝負」するか「おりる」かを決める。<b>7ラウンド目だけは2こ</b>（1こしかなければ1こで勝負できる）。</p>" +
+      "<p><b>③ 勝負した人だけ</b>カードを見せる。いちばん小さい数字の人には、すけっとの数字が足される！合計がいちばん大きい人が、勝負に出たどんぐり全部と、まん中のどんぐり1こ（7ラウンド目は2こ）をもらう。同じ合計なら、そのラウンドで先の順番の人の勝ち。1人しか勝負せんかったら、見せずにその人の勝ち。だれも勝負せんかったら、まん中のどんぐりは次へ持ちこし。</p>" +
+      "<p>勝った人が次のラウンドの1番目。どんぐりがなくなった人は脱落。7ラウンド終わって、どんぐりがいちばん多い人の勝ち。</p>",
     setup: setup,
     apply: apply,
     view: view,
