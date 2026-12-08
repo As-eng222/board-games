@@ -3715,3 +3715,345 @@ button.dm-tile { cursor: pointer; }
   font-size: 1.4rem;
   font-weight: bold;
 }
+
+/* =========================================================
+   盤の見た目（木の盤・つやのあるコマ・止まったマスが光る）
+   どのゲームも、ここで上から見た目をそろえている。
+   ========================================================= */
+:root {
+  /* こげ茶の木（盤のふち）: 木目のすじ ＋ 上から下へのグラデーション */
+  --wood-dark: repeating-linear-gradient(97deg, rgba(255, 255, 255, 0.05) 0 2px, transparent 2px 7px, rgba(0, 0, 0, 0.06) 7px 9px, transparent 9px 15px),
+    linear-gradient(160deg, #8f5d2e, #6a3f1c 60%, #5a3416);
+  /* 明るい木（碁盤・将棋盤） */
+  --wood-light: repeating-linear-gradient(93deg, rgba(120, 70, 20, 0.07) 0 1px, transparent 1px 6px, rgba(120, 70, 20, 0.05) 6px 8px, transparent 8px 13px),
+    linear-gradient(160deg, #f0cf8e, #e2b56a 55%, #d6a457);
+  /* 盤そのものに出す、立体感のあるかげ */
+  --board-shadow: 0 10px 22px rgba(60, 35, 10, 0.35), 0 2px 4px rgba(0, 0, 0, 0.25), inset 0 2px 0 rgba(255, 255, 255, 0.25), inset 0 -3px 0 rgba(0, 0, 0, 0.25);
+  /* コマのつや（左上が光る） */
+  --gloss: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.75), rgba(255, 255, 255, 0) 45%);
+}
+
+/* 止まったマスで、光の輪がひろがる */
+@keyframes land-ring {
+  0% { outline: 3px solid rgba(255, 214, 64, 0.95); outline-offset: -3px; }
+  100% { outline: 3px solid rgba(255, 214, 64, 0); outline-offset: 10px; }
+}
+.anim .rv-last,
+.anim .ch-last,
+.anim .sg-last,
+.anim .gm-last,
+.anim .cell.last-to,
+.anim .drop-cell.last,
+.anim .star-hole.last,
+.anim .mm-last,
+.anim .uh-last {
+  position: relative;
+  z-index: 2;
+  animation: land-ring 0.7s ease-out;
+}
+
+/* ---- かぶせ三目 ---- */
+.board {
+  background: var(--wood-dark);
+  padding: 10px;
+  box-shadow: var(--board-shadow);
+}
+.cell {
+  background: linear-gradient(160deg, #fffaf0, #f1e4c8);
+  box-shadow: inset 0 3px 6px rgba(90, 60, 20, 0.3), inset 0 -1px 0 rgba(255, 255, 255, 0.8);
+}
+.piece {
+  background-image: var(--gloss);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25), 0 5px 8px rgba(0, 0, 0, 0.3);
+}
+
+/* ---- 落ちもの四目 ---- */
+.drop-board {
+  background: var(--wood-dark);
+  box-shadow: var(--board-shadow);
+}
+.drop-cell {
+  background: radial-gradient(circle at 50% 40%, #fdfaf2, #e6dcc6);
+  box-shadow: inset 0 4px 7px rgba(60, 35, 10, 0.45);
+}
+.drop-piece {
+  background-image: var(--gloss), radial-gradient(circle, transparent 52%, rgba(0, 0, 0, 0.18) 54% 60%, transparent 62%);
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.25), 0 2px 3px rgba(0, 0, 0, 0.35);
+}
+
+/* ---- 星とび ---- */
+.star-board {
+  background: var(--wood-light);
+  box-shadow: var(--board-shadow);
+}
+.star-hole {
+  box-shadow: inset 0 2px 3px rgba(60, 35, 10, 0.5);
+}
+.star-piece {
+  border: none;
+  background-image: var(--gloss);
+  box-shadow: 0 2px 3px rgba(0, 0, 0, 0.45), inset 0 -2px 3px rgba(0, 0, 0, 0.3);
+}
+
+/* ---- かどつなぎ ---- */
+.kado-board {
+  background: var(--wood-dark);
+  padding: 6px;
+  box-shadow: var(--board-shadow);
+}
+.kado-cell {
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.15);
+}
+.kado-cell.red,
+.kado-cell.blue,
+.kado-cell.green,
+.kado-cell.purple {
+  box-shadow: inset 2px 2px 0 rgba(255, 255, 255, 0.35), inset -2px -2px 0 rgba(0, 0, 0, 0.25);
+}
+
+/* ---- リバーシ ---- */
+.rv-board {
+  background: var(--wood-dark);
+  padding: 8px;
+  gap: 1px;
+  box-shadow: var(--board-shadow);
+}
+.rv-cell {
+  background: radial-gradient(circle at 50% 50%, #34885b, #2a7049);
+  box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18);
+}
+.rv-black {
+  background: radial-gradient(circle at 35% 30%, #6a6a6a, #1b1b1b 55%, #000);
+}
+.rv-white {
+  background: radial-gradient(circle at 35% 30%, #ffffff, #eeeeee 55%, #c9c9c9);
+}
+.rv-stone {
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35), 0 4px 6px rgba(0, 0, 0, 0.35);
+}
+
+/* ---- チェス ---- */
+.ch-board {
+  border: 10px solid transparent;
+  border-radius: 8px;
+  background: var(--wood-dark) border-box;
+  box-shadow: var(--board-shadow);
+}
+.ch-light {
+  background-color: #efdcb8;
+  background-image: repeating-linear-gradient(95deg, rgba(140, 90, 40, 0.06) 0 1px, transparent 1px 5px);
+}
+.ch-dark {
+  background-color: #b3804f;
+  background-image: repeating-linear-gradient(95deg, rgba(60, 30, 0, 0.08) 0 1px, transparent 1px 5px);
+}
+.ch-piece {
+  filter: drop-shadow(0 2px 1px rgba(0, 0, 0, 0.45));
+}
+
+/* ---- 将棋（コマを五角形の木のコマにする） ---- */
+.sg-board {
+  background: var(--wood-light);
+  border: 8px solid transparent;
+  border-image: none;
+  outline: 3px solid #5a3416;
+  box-shadow: var(--board-shadow);
+  border-color: #c99a52;
+}
+.sg-cell {
+  border-color: rgba(90, 55, 15, 0.55);
+}
+.sg-piece {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 82%;
+  height: 88%;
+  padding-top: 10%;
+  box-sizing: border-box;
+  background: linear-gradient(170deg, #f8e2ae, #e3bb72);
+  clip-path: polygon(50% 0, 86% 15%, 100% 100%, 0 100%, 14% 15%);
+  font-size: min(4.6vw, 2.9vh);
+}
+.sg-hand-piece {
+  background: linear-gradient(170deg, #f8e2ae, #e3bb72);
+  box-shadow: 0 2px 2px rgba(0, 0, 0, 0.3);
+}
+
+/* ---- 五目並べ ---- */
+.gm-board {
+  background: var(--wood-light);
+  padding: 8px;
+  border-radius: 8px;
+  box-shadow: var(--board-shadow);
+}
+.gm-black,
+.gm-white {
+  filter: drop-shadow(0 2px 1.5px rgba(0, 0, 0, 0.45));
+}
+
+/* ---- マンカラ（タネをいろいろな色のガラス玉に） ---- */
+.mc-board {
+  background: var(--wood-dark);
+  box-shadow: var(--board-shadow);
+}
+.mc-pit {
+  background: radial-gradient(circle at 50% 35%, #4a2b10, #6a3f1c);
+  box-shadow: inset 0 4px 8px rgba(0, 0, 0, 0.7), 0 1px 0 rgba(255, 255, 255, 0.2);
+}
+.mc-seed {
+  width: 7px;
+  height: 7px;
+  box-shadow: 0 1px 1px rgba(0, 0, 0, 0.5);
+}
+.mc-seed:nth-child(4n + 2) { background: radial-gradient(circle at 35% 30%, #fff, #f29bb0 60%); }
+.mc-seed:nth-child(4n + 3) { background: radial-gradient(circle at 35% 30%, #fff, #a5e39a 60%); }
+.mc-seed:nth-child(4n + 4) { background: radial-gradient(circle at 35% 30%, #fff, #f5d46a 60%); }
+
+/* ---- ナイン・メンズ・モリス / ウサギと猟犬 ---- */
+.mm-board,
+.uh-board {
+  background: var(--wood-light);
+  box-shadow: var(--board-shadow);
+}
+.uh-board {
+  background: linear-gradient(160deg, #d9ebc4, #bcd8a0);
+}
+.mm-stone {
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.3), 0 4px 6px rgba(0, 0, 0, 0.35);
+}
+.uh-piece {
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+}
+
+/* ---- バックギャモン ---- */
+.bg-board {
+  background: var(--wood-dark);
+  padding: 10px;
+  box-shadow: var(--board-shadow);
+}
+.bg-row {
+  background: linear-gradient(160deg, #2f6b48, #245538);
+  border-radius: 6px;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+.bg-point::before { background: linear-gradient(#f0d49a, #d9b46c); }
+.bg-point.bg-b::before { background: linear-gradient(#c4583c, #9a3a24); }
+.bg-white {
+  background: radial-gradient(circle at 35% 30%, #fff, #f1eadb 50%, #cfc2a6);
+  border-color: #b8a88a;
+}
+.bg-black {
+  background: radial-gradient(circle at 35% 30%, #6d6d78, #2b2b33 55%, #15151a);
+}
+.bg-bar,
+.bg-off {
+  background: var(--wood-dark);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.5);
+}
+
+/* ---- ルドー ---- */
+.ld-board {
+  border: 10px solid transparent;
+  border-radius: 10px;
+  background: linear-gradient(#fffdf7, #fffdf7) padding-box, var(--wood-dark) border-box;
+  box-shadow: var(--board-shadow);
+  box-sizing: border-box;
+}
+.ld-cell {
+  border: 0.5px solid #e4dccb;
+}
+.ld-track {
+  background: linear-gradient(160deg, #ffffff, #f3eee3);
+  box-shadow: inset 0 -1px 2px rgba(0, 0, 0, 0.12);
+}
+.ld-start,
+.ld-home {
+  background: var(--c);
+  box-shadow: inset 1px 1px 0 rgba(255, 255, 255, 0.35), inset -1px -1px 0 rgba(0, 0, 0, 0.2);
+}
+.ld-base {
+  opacity: 1;
+  background: var(--c);
+  background-image: linear-gradient(160deg, rgba(255, 255, 255, 0.18), rgba(0, 0, 0, 0.12));
+}
+.ld-star {
+  position: relative;
+  background: linear-gradient(160deg, #fffbe6, #f7ecc4);
+}
+.ld-star::after,
+.ld-start::after {
+  content: "★";
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: min(3.6vw, 1rem);
+  color: #e0a400;
+}
+.ld-start {
+  position: relative;
+}
+.ld-start::after {
+  color: rgba(255, 255, 255, 0.9);
+}
+.ld-yard {
+  position: absolute;
+  width: calc(400% / 15);
+  height: calc(400% / 15);
+  border-radius: 14%;
+  background: linear-gradient(160deg, #ffffff, #efe8da);
+  box-shadow: inset 0 3px 8px rgba(0, 0, 0, 0.25);
+}
+.ld-yard.ld-off {
+  opacity: 0.4;
+}
+.ld-base.ld-off {
+  opacity: 0.25;
+}
+.ld-goal {
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.6);
+}
+.ld-token {
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.3), 0 4px 6px rgba(0, 0, 0, 0.4);
+  z-index: 1;
+}
+.ld-token::after {
+  content: "";
+  position: absolute;
+  inset: 8%;
+  border-radius: 50%;
+  background: var(--gloss);
+}
+.ld-ring {
+  position: absolute;
+  width: 6.6%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translate(-50%, -50%) scale(0.6);
+  border: 3px solid #ffd640;
+  pointer-events: none;
+  z-index: 4;
+  opacity: 0;
+  animation: ld-ring 0.7s ease-out both;
+}
+@keyframes ld-ring {
+  0% { transform: translate(-50%, -50%) scale(0.6); opacity: 1; }
+  100% { transform: translate(-50%, -50%) scale(2.2); opacity: 0; }
+}
+/* 色のクラス（.red など）が background をまとめて上書きするので、つやはもう一度つける */
+.piece.red,
+.piece.blue,
+.drop-piece.red,
+.drop-piece.blue,
+.star-piece.red,
+.star-piece.blue,
+.star-piece.green {
+  background-image: var(--gloss);
+}
+.ld-base,
+.ld-center {
+  border: none;
+}

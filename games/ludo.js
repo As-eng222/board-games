@@ -228,6 +228,13 @@
     el.animate(frames, { duration: n * STEP_MS, easing: "linear" });
     for (let i = 1; i <= n; i++) setTimeout(() => Sound.play("hop"), i * STEP_MS - 40);
     const endMs = n * STEP_MS;
+    // 止まったマスに、光の輪を広げる
+    const ring = makeElement("div", "ld-ring");
+    ring.style.left = el.style.left;
+    ring.style.top = el.style.top;
+    ring.style.animationDelay = endMs + "ms";
+    board.appendChild(ring);
+    setTimeout(() => ring.remove(), endMs + 800);
 
     // ゴールに入ったらキラキラ
     if (last.to === GOAL) {
@@ -318,7 +325,14 @@
         board.appendChild(cell);
       }
     }
-    board.appendChild(makeElement("div", "ld-goal", "🏁"));
+    // 家の中の白い囲み（コマが待っている場所）
+    [[1, 1], [1, 10], [10, 10], [10, 1]].forEach(function (rc, quad) {
+      const yard = makeElement("div", "ld-yard" + (used[quad] ? "" : " ld-off"));
+      yard.style.top = (rc[0] / 15) * 100 + "%";
+      yard.style.left = (rc[1] / 15) * 100 + "%";
+      board.appendChild(yard);
+    });
+    board.appendChild(makeElement("div", "ld-goal"));
     // コマ（同じマスに何こかあれば少しずらす）
     const stack = {};
     const tokEls = v.tokens.map(() => []); // あとで動かすために、コマの部品を覚えておく
