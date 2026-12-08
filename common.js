@@ -207,7 +207,8 @@ const Dice3D = (function () {
     const tilt = makeElement("span", "d3-tilt");
     const cube = makeElement("span", "d3-cube");
     SIDES.forEach(function (side) {
-      const face = makeElement("span", "d3-face d3-" + side[1]);
+      // 出た目の面は明るく、ほかの面は少し暗くして、どの目が出たか分かりやすくする
+      const face = makeElement("span", "d3-face d3-" + side[1] + (value && side[0] === value ? " d3-res" : ""));
       for (let i = 0; i < 9; i++) {
         face.appendChild(makeElement("i", PIPS[side[0]].indexOf(i) >= 0 ? (side[0] === 1 ? "d3-pip d3-one" : "d3-pip") : ""));
       }

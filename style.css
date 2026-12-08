@@ -3596,7 +3596,7 @@ button.dm-tile { cursor: pointer; }
   transform-style: preserve-3d;
 }
 .d3-tilt {
-  transform: rotateX(-16deg) rotateY(18deg);
+  transform: rotateX(-9deg) rotateY(10deg); /* 少しだけななめ。出た目の面がほぼ正面に来る */
 }
 .d3-cube {
   transform: rotateX(var(--fx)) rotateY(var(--fy)) rotateZ(0deg);
@@ -4056,4 +4056,20 @@ button.dm-tile { cursor: pointer; }
 .ld-base,
 .ld-center {
   border: none;
+}
+
+/* 出た目以外の面は暗く、出た目の面は明るく（どの面が出た目か分かるように） */
+.d3:not(.d3-idle) .d3-face:not(.d3-res) {
+  filter: brightness(0.72);
+}
+.d3-res {
+  filter: brightness(1.06);
+}
+.d3-roll .d3-face:not(.d3-res) {
+  animation: d3-dim 0.9s linear var(--dd) both;
+}
+/* ころがっているあいだは全部の面を同じ明るさにして、止まるころに暗くする */
+@keyframes d3-dim {
+  0%, 70% { filter: none; }
+  100% { filter: brightness(0.72); }
 }
