@@ -1,13 +1,18 @@
-// games/sukima-puzzle.js - すきまパズル（仮の名前）
+// games/sukima-puzzle.js - すきまパズル（このアプリのオリジナルの名前）
 //
 // 出てきた形（すきま）を、手元のブロックでぴったり埋める早解きパズル。
-// 交代で1問ずつ解いて、かかった時間の合計が少ない人の勝ち。1人でタイムアタックもできる。
+// 全部で9ラウンド。みんなが同じ時間に、自分の問題を解く（オンラインなら同時、この端末なら交代で1人ずつ）。
+// 制限時間の中で、早くできた順に宝石がもらえる。
+//   1番: 青い宝石 ＋ 袋から1つ　2番: 茶色の宝石 ＋ 袋から1つ　3〜4番: 袋から1つ　できんかった人: なし
+// 宝石の点: 赤4・青3・緑2・茶1。9ラウンドのあと、宝石の点がいちばん多い人の勝ち（同じなら、かかった時間の合計が少ない人）。
+//
+// 進め方は table.js にまかせる（この端末で交代 / オンライン）。ここにはルールだけ書く。
 
 (function () {
   const COLORS = ["#e0524f", "#3a7bd5", "#3a9a5b", "#8a55c4", "#e08a2e"];
-  const NAMES = ["1番目の人", "2番目の人", "3番目の人", "4番目の人"];
-  const GIVE_UP_SECONDS = 180; // あきらめたときの時間
   const GRID = 7; // 問題を置く場所の大きさ（7×7）
+  const ROUNDS = 9;
+  const GEMS = { red: { icon: "🔴", pts: 4, name: "赤" }, blue: { icon: "🔷", pts: 3, name: "青" }, green: { icon: "🟢", pts: 2, name: "緑" }, brown: { icon: "🟤", pts: 1, name: "茶" } };
 
   // 使うブロック（3〜5マス）
   const SHAPES = [
@@ -110,153 +115,165 @@
     return { region: region, pieces: best.pieces.map(randomTransform) };
   }
 
-  // ---------- ゲームの進み方 ----------
+  // ---------- 状態 ----------
 
-  let area;
-  let setup = null; // { players, rounds, count }
-  let game; // 全体（だれの番か・時間）
-  let puzzle; // 今の問題
-  let timer = null;
-  let firstPlayer = 0; // 最初に解く人（始める前に選ぶ）
-
-  function newGame() {
-    game = { turn: 0, times: [], phase: "ready" }; // phase: ready → solving → solved → (次の人) … → end
-    for (let p = 0; p < setup.players; p++) game.times.push([]);
-  }
-
-  function currentPlayer() {
-    return (game.turn + firstPlayer) % setup.players;
-  }
-
-  function startPuzzle() {
-    const p = makePuzzle(setup.count);
-    puzzle = {
-      region: p.region,
-      pieces: p.pieces.map(function (shape, i) {
-        return { shape: shape, at: null, color: COLORS[i] }; // at = 置いた左上の位置
-      }),
-      selected: 0,
-      hover: null,
-      startTime: Date.now(),
-      seconds: 0,
+  function setup(names, first, opts) {
+    const bag = [];
+    ["red", "blue", "green", "brown"].forEach((g) => {
+      for (let i = 0; i < 10; i++) bag.push(g);
+    });
+    const s = {
+      names: names,
+      count: (opts && opts.count) || 3,
+      limit: (opts && opts.limit) || 60,
+      round: 0,
+      bag: shuffle(bag),
+      gems: names.map(() => ({ red: 0, blue: 0, green: 0, brown: 0 })),
+      time: names.map(() => 0),
+      log: [],
+      over: false,
+      winner: -1,
     };
-    game.phase = "solving";
-    clearInterval(timer);
-    timer = setInterval(function () {
-      if (area.dataset.game !== "sukima-puzzle" || game.phase !== "solving") {
-        clearInterval(timer);
-        return;
+    newRound(s);
+    return s;
+  }
+
+  function shuffle(list) {
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [list[i], list[j]] = [list[j], list[i]];
+    }
+    return list;
+  }
+
+  function newRound(s) {
+    s.round++;
+    s.phase = "solve";
+    s.puzzles = s.names.map(() => {
+      const p = makePuzzle(s.count);
+      return { region: Array.from(p.region), pieces: p.pieces };
+    });
+    s.done = s.names.map(() => null); // 解けた秒数 / false（できんかった）/ null（まだ）
+    s.got = s.names.map(() => []);
+    s.order = [];
+  }
+
+  const points = (g) => Object.keys(GEMS).reduce((a, k) => a + g[k] * GEMS[k].pts, 0);
+  const keyOf = (cells) => normalize(cells).map((c) => c[0] + "," + c[1]).sort().join(";");
+
+  // 回したり裏返したりして、同じ形か
+  function sameShape(a, b) {
+    const target = keyOf(b);
+    let x = normalize(a);
+    for (let f = 0; f < 2; f++) {
+      for (let r = 0; r < 4; r++) {
+        if (keyOf(x) === target) return true;
+        x = rotate(x);
       }
-      puzzle.seconds = (Date.now() - puzzle.startTime) / 1000;
-      const t = area.querySelector(".sukima-timer");
-      if (t) t.textContent = puzzle.seconds.toFixed(1) + " 秒";
-    }, 100);
-    render();
+      x = flip(x);
+    }
+    return false;
   }
 
-  function finishPuzzle(seconds, gaveUp) {
-    clearInterval(timer);
-    game.gaveUp = gaveUp === true;
-    game.times[currentPlayer()].push(seconds);
-    game.phase = "solved";
-    render();
-  }
-
-  function nextTurn() {
-    game.turn++;
-    game.phase = game.turn >= setup.players * setup.rounds ? "end" : "ready";
-    render();
-  }
-
-  // 置いたブロックが使っているマス（ブロック番号つき）
-  function occupied(exceptIndex) {
-    const map = new Map();
-    puzzle.pieces.forEach(function (p, i) {
-      if (p.at === null || i === exceptIndex) return;
-      for (const [dr, dc] of p.shape) map.set(k(p.at[0] + dr, p.at[1] + dc), i);
-    });
-    return map;
-  }
-
-  function anchor(shape) {
-    const maxR = Math.max(...shape.map(function (c) { return c[0]; }));
-    const maxC = Math.max(...shape.map(function (c) { return c[1]; }));
-    return [Math.floor(maxR / 2), Math.floor(maxC / 2)];
-  }
-
-  function fits(index, at) {
-    const occ = occupied(index);
-    return puzzle.pieces[index].shape.every(function (c) {
-      const key = k(at[0] + c[0], at[1] + c[1]);
-      return puzzle.region.has(key) && !occ.has(key);
-    });
-  }
-
-  function isSolved() {
-    return occupied(-1).size === puzzle.region.size;
-  }
-
-  function clickCell(r, c) {
-    const occ = occupied(-1);
-    const there = occ.get(k(r, c));
-    const sel = puzzle.selected;
-    if (sel !== null && puzzle.pieces[sel].at === null) {
-      const a = anchor(puzzle.pieces[sel].shape);
-      const at = [r - a[0], c - a[1]];
-      if (fits(sel, at)) {
-        puzzle.pieces[sel].at = at;
-        // 次のまだ置いていないブロックを選んでおく
-        const next = puzzle.pieces.findIndex(function (p) { return p.at === null; });
-        puzzle.selected = next === -1 ? null : next;
-        if (isSolved()) {
-          finishPuzzle((Date.now() - puzzle.startTime) / 1000);
-          return;
-        }
-        render();
-        return;
+  // 置き方が正しいか（すきまをぴったり、重ならずに埋めとるか）
+  function check(puzzle, placed) {
+    if (!Array.isArray(placed) || placed.length !== puzzle.pieces.length) return false;
+    const region = new Set(puzzle.region);
+    const used = new Set();
+    for (let i = 0; i < placed.length; i++) {
+      const cells = placed[i];
+      if (!Array.isArray(cells) || !sameShape(cells, puzzle.pieces[i])) return false;
+      for (const c of cells) {
+        const key = k(c[0], c[1]);
+        if (!region.has(key) || used.has(key)) return false;
+        used.add(key);
       }
     }
-    if (there !== undefined) {
-      // 置いたブロックを押したら外して、それを選ぶ
-      puzzle.pieces[there].at = null;
-      puzzle.selected = there;
-      render();
+    return used.size === region.size;
+  }
+
+  function finishRound(s) {
+    const n = s.names.length;
+    s.order = s.names.map((_, i) => i).filter((i) => s.done[i] !== false).sort((a, b) => s.done[a] - s.done[b]);
+    s.order.forEach(function (i, rank) {
+      if (rank === 0) s.got[i].push("blue");
+      if (rank === 1) s.got[i].push("brown");
+      if (s.bag.length) s.got[i].push(s.bag.pop());
+      s.got[i].forEach((g) => s.gems[i][g]++);
+    });
+    s.names.forEach((_, i) => (s.time[i] += s.done[i] === false ? s.limit : s.done[i]));
+    s.log.push(s.round + "ラウンド: " + (s.order.length ? s.order.map((i, r) => r + 1 + "番 " + s.names[i]).join("、") : "だれもできんかった"));
+    s.phase = "result";
+    if (s.round >= ROUNDS) {
+      s.over = true;
+      let best = 0;
+      for (let i = 1; i < n; i++) {
+        const a = points(s.gems[i]);
+        const b = points(s.gems[best]);
+        if (a > b || (a === b && s.time[i] < s.time[best])) best = i;
+      }
+      s.winner = best;
     }
+  }
+
+  function apply(s, a, seat) {
+    if (s.over) return "もう終わったよ";
+    if (s.phase === "result") {
+      if (a.type !== "next") return "次へボタンを押してね";
+      newRound(s);
+      return null;
+    }
+    if (s.done[seat] !== null) return "もう終わっとるよ。みんなを待ってね";
+    if (a.type === "solve") {
+      if (!check(s.puzzles[seat], a.placed)) return "まだぴったり埋まっとらんよ";
+      const sec = Math.max(0, Math.min(s.limit, Number(a.seconds) || 0));
+      s.done[seat] = Math.round(sec * 10) / 10;
+    } else if (a.type === "fail") {
+      s.done[seat] = false;
+    } else return "その操作はできんよ";
+    if (s.done.every((d) => d !== null)) finishRound(s);
+    return null;
+  }
+
+  function view(s, seat) {
+    const show = s.phase === "result" || s.over;
+    return {
+      names: s.names,
+      seat: seat,
+      round: s.round,
+      rounds: ROUNDS,
+      limit: s.limit,
+      phase: s.phase,
+      puzzle: seat >= 0 ? { region: s.puzzles[seat].region.slice(), pieces: s.puzzles[seat].pieces.map((p) => p.map((c) => c.slice())) } : null,
+      done: s.done.map((d, i) => (show || i === seat ? d : d === null ? null : true)),
+      got: s.got.map((g) => g.slice()),
+      order: s.order.slice(),
+      gems: s.gems.map((g) => Object.assign({}, g)),
+      points: s.gems.map(points),
+      track: ROUNDS - s.round + (s.phase === "result" || s.over ? 0 : 1),
+      log: s.log,
+      over: s.over,
+      winner: s.winner,
+    };
   }
 
   // ---------- 画面 ----------
 
-  function paint() {
-    const occ = occupied(-1);
-    const sel = puzzle.selected;
-    const preview = new Set();
-    let ok = false;
-    if (sel !== null && puzzle.pieces[sel].at === null && puzzle.hover) {
-      const a = anchor(puzzle.pieces[sel].shape);
-      const at = [puzzle.hover[0] - a[0], puzzle.hover[1] - a[1]];
-      ok = fits(sel, at);
-      for (const c of puzzle.pieces[sel].shape) preview.add(k(at[0] + c[0], at[1] + c[1]));
-    }
-    area.querySelectorAll(".sukima-cell").forEach(function (cell) {
-      const key = cell.dataset.key;
-      cell.className = "sukima-cell";
-      cell.style.background = "";
-      if (puzzle.region.has(key)) cell.classList.add("hole");
-      if (occ.has(key)) cell.style.background = puzzle.pieces[occ.get(key)].color;
-      if (preview.has(key)) {
-        cell.classList.add(ok ? "preview-ok" : "preview-ng");
-        if (ok) cell.style.background = puzzle.pieces[sel].color;
-      }
-    });
+  let active = null; // キーボード（R / F）で回すための、今解いている画面
+
+  function anchor(shape) {
+    const maxR = Math.max(...shape.map((c) => c[0]));
+    const maxC = Math.max(...shape.map((c) => c[1]));
+    return [Math.floor(maxR / 2), Math.floor(maxC / 2)];
   }
 
   function makeMini(shape, color) {
-    const maxR = Math.max(...shape.map(function (c) { return c[0]; })) + 1;
-    const maxC = Math.max(...shape.map(function (c) { return c[1]; })) + 1;
+    const maxR = Math.max(...shape.map((c) => c[0])) + 1;
+    const maxC = Math.max(...shape.map((c) => c[1])) + 1;
     const mini = makeElement("div", "kado-mini");
     mini.style.gridTemplateColumns = "repeat(" + maxC + ", 1fr)";
     mini.style.width = maxC * 18 + "px";
-    const set = new Set(shape.map(function (c) { return k(c[0], c[1]); }));
+    const set = new Set(shape.map((c) => k(c[0], c[1])));
     for (let r = 0; r < maxR; r++) {
       for (let c = 0; c < maxC; c++) {
         const cell = makeElement("div", "kado-mini-cell");
@@ -267,81 +284,147 @@
     return mini;
   }
 
-  function total(p) {
-    return game.times[p].reduce(function (a, b) { return a + b; }, 0); // Python の sum()
+  function gemLine(g) {
+    return Object.keys(GEMS)
+      .filter((x) => g[x])
+      .map((x) => GEMS[x].icon + "×" + g[x])
+      .join(" ");
   }
 
-  function renderSetup() {
-    area.appendChild(makeElement("p", "status", "どうやって遊ぶ？"));
-    const options = [
-      { label: "1人でタイムアタック", players: 1 },
-      { label: "2人で勝負", players: 2 },
-      { label: "3人で勝負", players: 3 },
-      { label: "4人で勝負", players: 4 },
-    ];
-    const box = makeElement("div", "mode-select");
-    for (const o of options) {
-      const b = makeElement("button", "big-button", o.label);
-      b.addEventListener("click", function () {
-        setup = { players: o.players, rounds: 3, count: Number(area.querySelector("input[name=level]:checked").value) };
-        const begin = function (first) {
-          firstPlayer = first;
-          newGame();
-          render();
-        };
-        if (setup.players === 1) {
-          begin(0);
-        } else {
-          askFirstPlayer(area, NAMES.slice(0, setup.players), begin);
+  function scoreTable(v) {
+    const box = makeElement("div", "sukima-scores");
+    v.names.forEach(function (n, i) {
+      const row = makeElement("div", "sukima-score" + (i === v.seat ? " me" : ""));
+      let st = "";
+      if (v.phase === "solve") st = v.done[i] === null ? "とき中…" : v.done[i] === false ? "時間切れ" : "できた！";
+      else st = v.done[i] === false ? "できんかった" : v.done[i] + " 秒";
+      row.appendChild(makeElement("span", "sukima-score-name", n));
+      row.appendChild(makeElement("span", "sukima-score-st", st));
+      if (v.phase !== "solve" && v.got[i].length) row.appendChild(makeElement("span", "sukima-score-got", "+" + v.got[i].map((x) => GEMS[x].icon).join("")));
+      row.appendChild(makeElement("span", "sukima-score-gems", (gemLine(v.gems[i]) || "宝石なし") + "　" + v.points[i] + "点"));
+      box.appendChild(row);
+    });
+    return box;
+  }
+
+  function render(v, ctx) {
+    const box = ctx.box;
+    const ui = ctx.ui;
+    if (ui.timer) clearInterval(ui.timer);
+    active = null;
+
+    let text;
+    if (v.over) text = "🏆 " + v.names[v.winner] + " の勝ち！";
+    else if (v.phase === "result") text = v.round + "ラウンドの結果";
+    else text = v.round + " / " + v.rounds + " ラウンド";
+    box.appendChild(makeElement("p", "status", text));
+    box.appendChild(makeElement("p", "tb-label", "のこりの青と茶の宝石：" + v.track + " ラウンド分　宝石の点 🔴4 🔷3 🟢2 🟤1"));
+
+    const mine = v.seat >= 0 && v.phase === "solve" && v.done[v.seat] === null && !v.over;
+    if (mine) {
+      const key = v.round + "-" + v.seat;
+      if (ui.key !== key) {
+        ui.key = key;
+        ui.pieces = v.puzzle.pieces.map((shape, i) => ({ shape: shape, at: null, color: COLORS[i] }));
+        ui.selected = 0;
+        ui.start = Date.now();
+        ui.hover = null;
+      }
+      const region = new Set(v.puzzle.region);
+      const limit = v.limit;
+      const timerEl = makeElement("p", "sukima-timer", "");
+      box.appendChild(timerEl);
+      const tick = function () {
+        if (!timerEl.isConnected) {
+          clearInterval(ui.timer);
+          return;
         }
-      });
-      box.appendChild(b);
-    }
-    area.appendChild(box);
-    const level = makeElement("p", "mode-note");
-    level.innerHTML =
-      'むずかしさ: <label><input type="radio" name="level" value="3" checked> かんたん（ブロック3つ）</label> ' +
-      '<label><input type="radio" name="level" value="4"> ふつう（4つ）</label> ' +
-      '<label><input type="radio" name="level" value="5"> むずかしい（5つ）</label>';
-    area.appendChild(level);
-    area.appendChild(makeElement("p", "mode-note", "1人3問ずつ。かかった時間の合計が少ない人の勝ち。"));
-  }
+        const left = limit - (Date.now() - ui.start) / 1000;
+        timerEl.textContent = "⏳ のこり " + Math.max(0, left).toFixed(1) + " 秒";
+        timerEl.classList.toggle("hurry", left < 10);
+        if (left <= 0) {
+          clearInterval(ui.timer);
+          ctx.act({ type: "fail" });
+        }
+      };
+      tick();
+      ui.timer = setInterval(tick, 100);
 
-  function render() {
-    area.innerHTML = "";
-    if (setup === null) {
-      renderSetup();
-      return;
-    }
-    const p = currentPlayer();
-    const round = Math.floor(game.turn / setup.players) + 1;
-    const who = setup.players === 1 ? "あなたの" : NAMES[p] + "の";
-
-    if (game.phase === "end") {
-      area.appendChild(makeElement("p", "status", "結果"));
-      const list = makeElement("ol", "sukima-result");
-      const order = game.times.map(function (_, i) { return i; }).sort(function (a, b) { return total(a) - total(b); });
-      for (const i of order) {
-        list.appendChild(makeElement("li", "", (setup.players === 1 ? "合計" : NAMES[i] + "　") + total(i).toFixed(1) + " 秒（" + game.times[i].map(function (t) { return t.toFixed(1); }).join(" / ") + "）"));
-      }
-      area.appendChild(list);
-    } else if (game.phase === "ready") {
-      area.appendChild(makeElement("p", "status", who + "番（" + round + " / " + setup.rounds + " 問目）"));
-      const box = makeElement("div", "mode-select");
-      const go = makeElement("button", "big-button", "スタート！");
-      go.addEventListener("click", startPuzzle);
-      box.appendChild(go);
-      area.appendChild(box);
-    } else {
-      const head = makeElement("p", "status");
-      if (game.phase === "solved") {
-        const sec = game.times[p][game.times[p].length - 1].toFixed(1);
-        head.textContent = game.gaveUp ? "ざんねん… " + sec + " 秒になったよ" : "できた！ " + sec + " 秒";
-      } else {
-        head.textContent = who + "番（" + round + " / " + setup.rounds + " 問目）";
-      }
-      area.appendChild(head);
-      if (game.phase === "solving") area.appendChild(makeElement("p", "sukima-timer", puzzle.seconds.toFixed(1) + " 秒"));
+      const occupied = function (except) {
+        const map = new Map();
+        ui.pieces.forEach(function (p, i) {
+          if (p.at === null || i === except) return;
+          for (const [dr, dc] of p.shape) map.set(k(p.at[0] + dr, p.at[1] + dc), i);
+        });
+        return map;
+      };
+      const fits = function (index, at) {
+        const occ = occupied(index);
+        return ui.pieces[index].shape.every(function (c) {
+          const kk = k(at[0] + c[0], at[1] + c[1]);
+          return region.has(kk) && !occ.has(kk);
+        });
+      };
+      const redraw = function () {
+        ctx.box.innerHTML = "";
+        render(v, ctx);
+      };
+      const paint = function () {
+        const occ = occupied(-1);
+        const sel = ui.selected;
+        const preview = new Set();
+        let ok = false;
+        if (sel !== null && ui.pieces[sel].at === null && ui.hover) {
+          const a = anchor(ui.pieces[sel].shape);
+          const at = [ui.hover[0] - a[0], ui.hover[1] - a[1]];
+          ok = fits(sel, at);
+          for (const c of ui.pieces[sel].shape) preview.add(k(at[0] + c[0], at[1] + c[1]));
+        }
+        board.querySelectorAll(".sukima-cell").forEach(function (cell) {
+          const kk = cell.dataset.key;
+          cell.className = "sukima-cell";
+          cell.style.background = "";
+          if (region.has(kk)) cell.classList.add("hole");
+          if (occ.has(kk)) cell.style.background = ui.pieces[occ.get(kk)].color;
+          if (preview.has(kk)) {
+            cell.classList.add(ok ? "preview-ok" : "preview-ng");
+            if (ok) cell.style.background = ui.pieces[sel].color;
+          }
+        });
+      };
+      const clickCell = function (r, c) {
+        const there = occupied(-1).get(k(r, c));
+        const sel = ui.selected;
+        if (sel !== null && ui.pieces[sel].at === null) {
+          const a = anchor(ui.pieces[sel].shape);
+          const at = [r - a[0], c - a[1]];
+          if (fits(sel, at)) {
+            ui.pieces[sel].at = at;
+            const next = ui.pieces.findIndex((p) => p.at === null);
+            ui.selected = next === -1 ? null : next;
+            if (next === -1) {
+              clearInterval(ui.timer);
+              const placed = ui.pieces.map((p) => p.shape.map((cc) => [p.at[0] + cc[0], p.at[1] + cc[1]]));
+              ctx.act({ type: "solve", placed: placed, seconds: (Date.now() - ui.start) / 1000 });
+              return;
+            }
+            redraw();
+            return;
+          }
+        }
+        if (there !== undefined) {
+          ui.pieces[there].at = null;
+          ui.selected = there;
+          redraw();
+        }
+      };
+      const turn = function (fn) {
+        const sel = ui.selected;
+        if (sel === null || ui.pieces[sel].at !== null) return;
+        ui.pieces[sel].shape = fn(ui.pieces[sel].shape);
+        redraw();
+      };
+      active = { turn: turn };
 
       const board = makeElement("div", "sukima-board");
       for (let r = 0; r < GRID; r++) {
@@ -349,96 +432,127 @@
           const cell = makeElement("div", "sukima-cell");
           cell.dataset.key = k(r, c);
           cell.addEventListener("mouseenter", function () {
-            puzzle.hover = [r, c];
+            ui.hover = [r, c];
             paint();
           });
           cell.addEventListener("click", function () {
-            if (game.phase !== "solving") return;
-            puzzle.hover = [r, c];
+            ui.hover = [r, c];
             clickCell(r, c);
           });
           board.appendChild(cell);
         }
       }
-      area.appendChild(board);
-
-      if (game.phase === "solving") {
-        const tray = makeElement("div", "kado-tray");
-        puzzle.pieces.forEach(function (piece, i) {
-          const b = makeElement("button", "kado-piece");
-          if (i === puzzle.selected) b.classList.add("selected");
-          if (piece.at !== null) b.classList.add("used");
-          b.appendChild(makeMini(piece.shape, piece.color));
-          b.addEventListener("click", function () {
-            piece.at = null;
-            puzzle.selected = i;
-            render();
-          });
-          tray.appendChild(b);
+      box.appendChild(board);
+      const tray = makeElement("div", "kado-tray");
+      ui.pieces.forEach(function (piece, i) {
+        const b = makeElement("button", "kado-piece");
+        if (i === ui.selected) b.classList.add("selected");
+        if (piece.at !== null) b.classList.add("used");
+        b.appendChild(makeMini(piece.shape, piece.color));
+        b.addEventListener("click", function () {
+          piece.at = null;
+          ui.selected = i;
+          redraw();
         });
-        area.appendChild(tray);
-
-        const tools = makeElement("div", "buttons");
-        const rot = makeElement("button", "small-button", "↻ 回す（R）");
-        rot.addEventListener("click", function () { turnSelected(rotate); });
-        const fl = makeElement("button", "small-button", "⇋ 裏返す（F）");
-        fl.addEventListener("click", function () { turnSelected(flip); });
-        const give = makeElement("button", "small-button", "あきらめる（" + GIVE_UP_SECONDS + "秒）");
-        give.addEventListener("click", function () {
-          if (confirm("あきらめますか？ " + GIVE_UP_SECONDS + " 秒になります")) finishPuzzle(GIVE_UP_SECONDS, true);
-        });
-        tools.appendChild(rot);
-        tools.appendChild(fl);
-        tools.appendChild(give);
-        area.appendChild(tools);
-        area.appendChild(makeElement("p", "mode-note", "ブロックを選んで、すきま（白いところ）を押して置く。置いたブロックを押すと外せる。"));
-      } else {
-        const box = makeElement("div", "buttons");
-        const next = makeElement("button", "big-button", "次へ");
-        next.addEventListener("click", nextTurn);
-        box.appendChild(next);
-        area.appendChild(box);
-      }
+        tray.appendChild(b);
+      });
+      box.appendChild(tray);
+      const tools = makeElement("div", "buttons");
+      const rot = makeElement("button", "small-button", "↻ 回す（R）");
+      rot.addEventListener("click", () => turn(rotate));
+      const fl = makeElement("button", "small-button", "⇋ 裏返す（F）");
+      fl.addEventListener("click", () => turn(flip));
+      const give = makeElement("button", "small-button", "あきらめる");
+      give.addEventListener("click", function () {
+        if (confirm("このラウンドはあきらめますか？（宝石はもらえません）")) ctx.act({ type: "fail" });
+      });
+      tools.appendChild(rot);
+      tools.appendChild(fl);
+      tools.appendChild(give);
+      box.appendChild(tools);
+      box.appendChild(makeElement("p", "mode-note", "ブロックを選んで、すきま（白いところ）を押して置く。置いたブロックを押すと外せる。"));
       paint();
+    } else if (v.phase === "solve" && !v.over) {
+      box.appendChild(makeElement("p", "mode-note", v.seat >= 0 && v.done[v.seat] !== null ? "おつかれさま！みんながとき終わるのを待っとるよ" : "みんながといとるよ…"));
     }
 
-    const buttons = makeElement("div", "buttons");
-    const again = makeElement("button", "small-button", "最初から");
-    again.addEventListener("click", function () {
-      clearInterval(timer);
-      setup = null;
-      render();
-    });
-    buttons.appendChild(again);
-    area.appendChild(buttons);
-  }
+    box.appendChild(scoreTable(v));
 
-  function turnSelected(fn) {
-    const sel = puzzle.selected;
-    if (sel === null || puzzle.pieces[sel].at !== null) return;
-    puzzle.pieces[sel].shape = fn(puzzle.pieces[sel].shape);
-    render();
+    if (v.phase === "result" && !v.over) {
+      const row = makeElement("div", "mode-select");
+      const b = makeElement("button", "big-button", "次のラウンドへ");
+      b.addEventListener("click", () => ctx.act({ type: "next", as: 0 }));
+      row.appendChild(b);
+      box.appendChild(row);
+    }
   }
 
   document.addEventListener("keydown", function (event) {
-    if (!area || area.dataset.game !== "sukima-puzzle" || !game || game.phase !== "solving") return;
+    if (!active) return;
+    const area = document.getElementById("game-area");
+    if (!area || area.dataset.game !== "sukima-puzzle") return;
     const key = event.key.toLowerCase();
-    if (key === "r") turnSelected(rotate);
-    if (key === "f") turnSelected(flip);
+    if (key === "r") active.turn(rotate);
+    if (key === "f") active.turn(flip);
   });
+
+  const def = {
+    name: "すきまパズル",
+    min: 1,
+    max: 4,
+    hidden: true,
+    cpu: false,
+    options: [
+      {
+        key: "count",
+        label: "むずかしさ",
+        choices: [
+          { label: "かんたん（ブロック3つ）", value: 3 },
+          { label: "むずかしい（ブロック4つ）", value: 4 },
+        ],
+      },
+      {
+        key: "limit",
+        label: "制限時間",
+        choices: [
+          { label: "60秒", value: 60 },
+          { label: "90秒", value: 90 },
+          { label: "120秒", value: 120 },
+        ],
+      },
+    ],
+    rules:
+      "<p>すきま（白いところ）を、手元のブロックで<b>ぴったり</b>埋めるパズル。全部で<b>9ラウンド</b>。</p>" +
+      "<p>みんな自分の問題を、<b>同じ制限時間</b>で解く。オンラインならみんな同時に、この端末なら交代で1人ずつ（時間は1人ずつ計る）。</p>" +
+      "<p><b>早くできた順に宝石</b>：1番は 🔷青 ＋ 袋から1つ、2番は 🟤茶 ＋ 袋から1つ、3番と4番は 袋から1つ。時間切れの人はなし。</p>" +
+      "<p>宝石の点は 🔴赤4・🔷青3・🟢緑2・🟤茶1。9ラウンドのあと、点がいちばん多い人の勝ち（同じなら、かかった時間の合計が少ない人）。</p>",
+    setup: setup,
+    apply: apply,
+    view: view,
+    actors: function (s) {
+      if (s.over || s.phase !== "solve") return [];
+      return s.names.map((_, i) => i).filter((i) => s.done[i] === null);
+    },
+    isOver: (s) => s.over,
+    publicPhase: (s) => s.phase === "result",
+    render: render,
+    cpuMove: () => null,
+  };
 
   GAMES.push({
     id: "sukima-puzzle",
     name: "すきまパズル",
     players: "1〜4",
     origin: "ウボンゴ",
-    description: "すきまをブロックでぴったり埋める早解き。交代でタイムを競う",
+    description: "すきまをブロックでぴったり埋める早解き。早くできた順に宝石がもらえる。オンラインなら同時に解ける",
     howToPlay: "",
-    start: function (gameArea) {
-      area = gameArea;
-      clearInterval(timer);
-      setup = null;
-      render();
+    online: true,
+    start: function (area) {
+      const token = {};
+      area._skToken = token;
+      Table.start(area, def, function () {
+        return area.dataset.game === "sukima-puzzle" && area._skToken === token;
+      });
     },
   });
 })();
