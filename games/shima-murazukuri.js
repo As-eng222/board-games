@@ -2,9 +2,9 @@
 //
 // 六角形のマスでできた島に、家と道を建てて村を広げる。
 //   ・サイコロ2つを振って、出た数のマスのとなりに家があれば資源がもらえる（町なら2つ）
-//   ・資源を使って、道・家・町を作る。市場で 4:1 の交換、ほかの人との交換もできる
+//   ・資源を使って、道・家・町・発展カードを作る。市場で 4:1（港があれば 3:1 / 2:1）の交換、ほかの人との交換もできる
 //   ・7が出たら「嵐」。資源が8枚以上の人は半分なくなる。振った人は嵐をどこかのマスへ動かして、そのマスに家がある人から1枚もらう
-//   ・家1点、町2点。先に8点になった人の勝ち
+//   ・家1点、町2点、いちばん長い道（5本以上）2点、いちばん大きい騎士団（騎士3枚以上）2点、記念碑カード1点。先に10点になった人の勝ち
 // 遊び方は2つ。
 //   ・この端末で遊ぶ: 1つの画面をみんなで見る（手札は見せ合う）
 //   ・オンライン: 親機が部屋を作り、子機が部屋コードで入る。手札は自分の端末にだけ出る（online.js を使う）
@@ -12,7 +12,7 @@
 (function () {
   const COLORS = ["#e0524f", "#3a7bd5", "#3a9a5b", "#8a55c4"];
   const NAMES = ["赤", "青", "緑", "紫"];
-  const GOAL = 8;
+  const GOAL = 10;
   const RES = ["wood", "clay", "wheat", "fish", "stone"];
   const RES_NAMES = { wood: "木", clay: "粘土", wheat: "麦", fish: "魚", stone: "石" };
   const TILE_INFO = {
@@ -27,6 +27,16 @@
     road: { wood: 1, clay: 1 },
     house: { wood: 1, clay: 1, wheat: 1, fish: 1 },
     town: { wheat: 2, stone: 3 },
+    dev: { wheat: 1, fish: 1, stone: 1 },
+  };
+  const LIMIT = { road: 15, house: 5, town: 4 }; // 1人が持っているコマの数
+  // 発展カード（全部で25枚）
+  const DEV_INFO = {
+    knight: { name: "⚔️ 騎士", desc: "嵐を好きなマスへ動かして、1枚もらう", count: 14 },
+    road: { name: "🛤️ 道づくり", desc: "道を2本ただで作る", count: 2 },
+    plenty: { name: "🌾 豊作", desc: "好きな資源を2枚もらう", count: 2 },
+    monopoly: { name: "👑 ひとりじめ", desc: "資源を1つ決めて、みんなからその資源を全部もらう", count: 2 },
+    vp: { name: "🏛️ 記念碑", desc: "持っているだけで1点", count: 5 },
   };
   const SIZE = 50; // 六角形の大きさ（SVG の中の長さ）
 
@@ -90,7 +100,35 @@
       }
     }
     const storm = tiles.findIndex(function (t) { return t.kind === "desert"; });
-    return { tiles: tiles, vertices: vertices, edges: edges, storm: storm };
+
+    // 港: 海に面した辺（となりのマスが1つだけの辺）30本から、だいたい同じ間をあけて9か所
+    const edgeTiles = new Map();
+    tiles.forEach(function (t) {
+      for (let i = 0; i < 6; i++) {
+        const a = t.corners[i];
+        const b = t.corners[(i + 1) % 6];
+        const key = Math.min(a, b) + "-" + Math.max(a, b);
+        edgeTiles.set(key, (edgeTiles.get(key) || 0) + 1);
+      }
+    });
+    const coast = edges
+      .filter(function (e) { return edgeTiles.get(Math.min(e.a, e.b) + "-" + Math.max(e.a, e.b)) === 1; })
+      .map(function (e) {
+        const mx = (vertices[e.a].x + vertices[e.b].x) / 2;
+        const my = (vertices[e.a].y + vertices[e.b].y) / 2;
+        return { a: e.a, b: e.b, mx: mx, my: my, angle: Math.atan2(my, mx) };
+      })
+      .sort(function (x, y) { return x.angle - y.angle; });
+    const harborKinds = shuffle(["any", "any", "any", "any", "wood", "clay", "wheat", "fish", "stone"]);
+    const harbors = [0, 3, 7, 10, 13, 17, 20, 23, 27].map(function (k, i) {
+      const c = coast[k % coast.length];
+      const len = Math.hypot(c.mx, c.my);
+      const h = { a: c.a, b: c.b, kind: harborKinds[i], x: c.mx + (c.mx / len) * 24, y: c.my + (c.my / len) * 24 };
+      vertices[c.a].harbor = h.kind;
+      vertices[c.b].harbor = h.kind;
+      return h;
+    });
+    return { tiles: tiles, vertices: vertices, edges: edges, storm: storm, harbors: harbors };
   }
 
   // =====================================================================
@@ -116,14 +154,28 @@
       lastHouse: null,
       dice: null,
       offer: null, // 人どうしの交換の申しこみ { give: {...}, want: {...} }
+      turn: 1, // 何番目の番か（その番に買った発展カードは使えない）
+      devDeck: makeDevDeck(),
+      devPlayed: false, // この番に発展カードを使ったか（1番に1枚まで）
+      freeRoads: 0, // 「道づくり」でただで作れる道の数
+      afterStorm: null, // 嵐を動かしたあとにもどる場面（騎士をサイコロの前に使ったときは roll）
+      victims: null, // 嵐で、だれから1枚もらうか選ぶとき
+      longest: null, // いちばん長い道を持っている人
+      army: null, // いちばん大きい騎士団を持っている人
       log: "最初の家を建ててね（角の○を押す）",
       winner: null,
     });
     for (let i = 0; i < names.length; i++) {
       const hand = {};
       RES.forEach(function (r) { hand[r] = 0; });
-      g.players.push({ hand: hand });
+      g.players.push({ hand: hand, dev: [], knights: 0 });
     }
+  }
+
+  function makeDevDeck() {
+    const deck = [];
+    for (const k in DEV_INFO) for (let i = 0; i < DEV_INFO[k].count; i++) deck.push(k);
+    return shuffle(deck);
   }
 
   function nameOf(p) {
@@ -138,12 +190,86 @@
     return order;
   }
 
-  function points(p) {
+  // 点数。secret=false のときは、ほかの人に見える点だけ（記念碑カードは数えない）
+  function points(p, secret) {
     let total = 0;
     for (const v of g.vertices) {
       if (v.owner === p) total += v.town ? 2 : 1;
     }
+    if (g.longest === p) total += 2;
+    if (g.army === p) total += 2;
+    const dev = g.players[p].dev;
+    if (secret !== false && dev) total += dev.filter(function (c) { return c.kind === "vp"; }).length;
     return total;
+  }
+
+  function pieces(p, kind) {
+    if (kind === "road") return g.edges.filter(function (e) { return e.owner === p; }).length;
+    return g.vertices.filter(function (v) { return v.owner === p && v.town === (kind === "town"); }).length;
+  }
+
+  // 港の交換レート（4:1 / 3:1 / 2:1）
+  function rate(p, r) {
+    let best = 4;
+    for (const v of g.vertices) {
+      if (v.owner !== p || !v.harbor) continue;
+      if (v.harbor === "any") best = Math.min(best, 3);
+      if (v.harbor === r) best = 2;
+    }
+    return best;
+  }
+
+  // その人の道で、いちばん長くつながっている本数（人の家のところで切れる）
+  function roadLength(p) {
+    const mine = [];
+    g.edges.forEach(function (e, i) { if (e.owner === p) mine.push(i); });
+    let best = 0;
+    const used = new Set();
+    function walk(v, len) {
+      if (len > best) best = len;
+      const o = g.vertices[v].owner;
+      if (len > 0 && o !== null && o !== p) return;
+      for (const i of mine) {
+        const e = g.edges[i];
+        if (used.has(i) || (e.a !== v && e.b !== v)) continue;
+        used.add(i);
+        walk(e.a === v ? e.b : e.a, len + 1);
+        used.delete(i);
+      }
+    }
+    const starts = new Set();
+    mine.forEach(function (i) { starts.add(g.edges[i].a); starts.add(g.edges[i].b); });
+    starts.forEach(function (v) { walk(v, 0); });
+    return best;
+  }
+
+  function updateLongest() {
+    const lens = g.players.map(function (_, i) { return roadLength(i); });
+    const max = Math.max.apply(null, lens);
+    const holder = g.longest;
+    if (holder !== null && lens[holder] >= 5 && lens[holder] >= max) return;
+    const tops = lens.map(function (_, i) { return i; }).filter(function (i) { return lens[i] === max; });
+    const next = max >= 5 && tops.length === 1 ? tops[0] : null;
+    if (next !== holder) {
+      g.longest = next;
+      g.log += next !== null ? "　🛤️ " + nameOf(next) + "がいちばん長い道（" + max + "本）！" : "　いちばん長い道の持ち主がいなくなった";
+    }
+  }
+
+  function updateArmy(p) {
+    const k = g.players[p].knights;
+    if (k >= 3 && g.army !== p && (g.army === null || k > g.players[g.army].knights)) {
+      g.army = p;
+      g.log += "　⚔️ " + nameOf(p) + "がいちばん大きい騎士団！";
+    }
+  }
+
+  // その番に使える発展カードか（その番に買ったものと記念碑はだめ）
+  function canPlayDev(p, kind) {
+    if (g.devPlayed || kind === "vp") return false;
+    if (g.phase !== "main" && !(kind === "knight" && g.phase === "roll")) return false;
+    const dev = g.players[p].dev;
+    return !!dev && dev.some(function (c) { return c.kind === kind && c.turn < g.turn; });
   }
 
   function cardCount(p) {
@@ -195,7 +321,7 @@
   }
 
   function checkWin() {
-    if (points(g.current) >= GOAL) {
+    if (g.phase !== "setup-house" && g.phase !== "setup-road" && points(g.current) >= GOAL) {
       g.winner = g.current;
       g.log = nameOf(g.current) + "が " + GOAL + " 点になった！";
     }
@@ -227,15 +353,16 @@
         g.phase = "setup-road";
         g.log = "家から道を1本のばしてね（辺を押す）";
       } else if (g.phase === "main") {
-        if (!canHouse(p, a.v, true) || !canPay(p, COST.house)) return;
+        if (!canHouse(p, a.v, true) || !canPay(p, COST.house) || pieces(p, "house") >= LIMIT.house) return;
         pay(p, COST.house);
         g.vertices[a.v].owner = p;
         g.log = nameOf(p) + "が家を建てた";
+        updateLongest(); // 人の道を家で切ることがある
         checkWin();
       }
     } else if (a.type === "town" && myTurn && g.phase === "main") {
       const vert = g.vertices[a.v];
-      if (vert.owner !== p || vert.town || !canPay(p, COST.town)) return;
+      if (vert.owner !== p || vert.town || !canPay(p, COST.town) || pieces(p, "town") >= LIMIT.town) return;
       pay(p, COST.town);
       vert.town = true;
       g.log = nameOf(p) + "が町にした";
@@ -244,6 +371,7 @@
       if (g.phase === "setup-road") {
         if (!canRoad(p, a.e)) return;
         g.edges[a.e].owner = p;
+        g.log = "";
         g.setupStep++;
         const order = setupOrder();
         if (g.setupStep >= order.length) {
@@ -256,21 +384,69 @@
           g.log = nameOf(g.current) + "は" + (g.setupStep >= g.count ? "2つ目の" : "最初の") + "家を建ててね";
         }
       } else if (g.phase === "main") {
-        if (!canRoad(p, a.e) || !canPay(p, COST.road)) return;
-        pay(p, COST.road);
+        if (!canRoad(p, a.e) || pieces(p, "road") >= LIMIT.road) return;
+        if (g.freeRoads > 0) g.freeRoads--;
+        else if (canPay(p, COST.road)) pay(p, COST.road);
+        else return;
         g.edges[a.e].owner = p;
-        g.log = nameOf(p) + "が道を作った";
+        g.log = nameOf(p) + "が道を作った" + (g.freeRoads > 0 ? "（ただの道あと " + g.freeRoads + " 本）" : "");
+        updateLongest();
+        checkWin();
       }
     } else if (a.type === "roll" && myTurn && g.phase === "roll") {
       roll();
     } else if (a.type === "storm" && myTurn && g.phase === "storm") {
       moveStorm(a.t);
+    } else if (a.type === "steal" && myTurn && g.phase === "steal") {
+      if (!g.victims || !g.victims.includes(a.v)) return;
+      stealFrom(a.v);
+    } else if (a.type === "buyDev" && myTurn && g.phase === "main") {
+      if (!canPay(p, COST.dev) || !g.devDeck.length) return;
+      pay(p, COST.dev);
+      const kind = g.devDeck.pop();
+      g.players[p].dev.push({ kind: kind, turn: g.turn });
+      g.log = nameOf(p) + "が発展カードを買った（のこり " + g.devDeck.length + " 枚）";
+      checkWin();
+    } else if (a.type === "dev" && myTurn) {
+      if (!canPlayDev(p, a.kind)) return;
+      if (a.kind === "plenty" && (!RES.includes(a.r1) || !RES.includes(a.r2))) return;
+      if (a.kind === "monopoly" && !RES.includes(a.r)) return;
+      const dev = g.players[p].dev;
+      const k = dev.findIndex(function (c) { return c.kind === a.kind && c.turn < g.turn; });
+      dev.splice(k, 1);
+      g.devPlayed = true;
+      if (a.kind === "knight") {
+        g.players[p].knights++;
+        g.log = nameOf(p) + "が騎士を使った！嵐を動かすマスを押してね";
+        updateArmy(p);
+        g.afterStorm = g.phase;
+        g.phase = "storm";
+      } else if (a.kind === "road") {
+        g.freeRoads = Math.min(2, LIMIT.road - pieces(p, "road"));
+        g.log = nameOf(p) + "が道づくりを使った！道を " + g.freeRoads + " 本ただで作れるよ";
+      } else if (a.kind === "plenty") {
+        g.players[p].hand[a.r1]++;
+        g.players[p].hand[a.r2]++;
+        g.log = nameOf(p) + "が豊作を使って、" + RES_NAMES[a.r1] + "と" + RES_NAMES[a.r2] + "をもらった";
+      } else if (a.kind === "monopoly") {
+        let got = 0;
+        g.players.forEach(function (pl, i) {
+          if (i === p) return;
+          got += pl.hand[a.r];
+          pl.hand[a.r] = 0;
+        });
+        g.players[p].hand[a.r] += got;
+        g.log = nameOf(p) + "がひとりじめ！みんなの" + RES_NAMES[a.r] + "を " + got + " 枚もらった";
+      }
+      checkWin();
     } else if (a.type === "trade4" && myTurn && g.phase === "main") {
       const hand = g.players[p].hand;
-      if (!RES.includes(a.give) || !RES.includes(a.get) || hand[a.give] < 4 || a.give === a.get) return;
-      hand[a.give] -= 4;
+      if (!RES.includes(a.give) || !RES.includes(a.get) || a.give === a.get) return;
+      const n = rate(p, a.give);
+      if (hand[a.give] < n) return;
+      hand[a.give] -= n;
       hand[a.get] += 1;
-      g.log = nameOf(p) + "が市場で" + RES_NAMES[a.give] + "4枚を" + RES_NAMES[a.get] + "1枚に交換した";
+      g.log = nameOf(p) + "が" + (n < 4 ? "港" : "市場") + "で" + RES_NAMES[a.give] + n + "枚を" + RES_NAMES[a.get] + "1枚に交換した";
     } else if (a.type === "offer" && myTurn && g.phase === "main") {
       const give = cleanCost(a.give);
       const want = cleanCost(a.want);
@@ -293,6 +469,9 @@
       g.phase = "roll";
       g.dice = null;
       g.offer = null;
+      g.turn++;
+      g.devPlayed = false;
+      g.freeRoads = 0;
       g.log = nameOf(g.current) + "の番。サイコロを振ってね";
     }
   }
@@ -355,16 +534,29 @@
       const o = g.vertices[v].owner;
       if (o !== null && o !== g.current && cardCount(o) > 0 && !victims.includes(o)) victims.push(o);
     }
-    if (victims.length > 0) {
-      const v = victims[Math.floor(Math.random() * victims.length)];
-      const r = randomRes(v);
-      g.players[v].hand[r]--;
-      g.players[g.current].hand[r]++;
-      g.log = "嵐を動かして、" + nameOf(v) + "から1枚もらった";
-    } else {
-      g.log = "嵐を動かした";
+    if (victims.length > 1) {
+      g.victims = victims;
+      g.phase = "steal";
+      g.log = "嵐を動かした。だれから1枚もらう？";
+      return;
     }
-    g.phase = "main";
+    if (victims.length === 1) {
+      stealFrom(victims[0]);
+      return;
+    }
+    g.log = "嵐を動かした";
+    g.phase = g.afterStorm || "main";
+    g.afterStorm = null;
+  }
+
+  function stealFrom(v) {
+    const r = randomRes(v);
+    g.players[v].hand[r]--;
+    g.players[g.current].hand[r]++;
+    g.log = "嵐を動かして、" + nameOf(v) + "から1枚もらった";
+    g.victims = null;
+    g.phase = g.afterStorm || "main";
+    g.afterStorm = null;
   }
 
   // =====================================================================
@@ -407,6 +599,8 @@
       if (i !== seat) {
         pl.handCount = RES.reduce(function (a, r) { return a + pl.hand[r]; }, 0);
         pl.hand = null;
+        pl.devCount = pl.dev.length;
+        pl.dev = null;
       }
     });
     return copy;
@@ -608,7 +802,19 @@
       }
     });
 
-    const roadMode = control && (g.phase === "setup-road" || (g.phase === "main" && ui.mode === "road"));
+    // 港
+    (g.harbors || []).forEach(function (h) {
+      const a = g.vertices[h.a];
+      const b = g.vertices[h.b];
+      svg.appendChild(svgEl("line", { x1: a.x, y1: a.y, x2: h.x, y2: h.y, stroke: "#8a6d4a", "stroke-width": 4, "pointer-events": "none" }));
+      svg.appendChild(svgEl("line", { x1: b.x, y1: b.y, x2: h.x, y2: h.y, stroke: "#8a6d4a", "stroke-width": 4, "pointer-events": "none" }));
+      svg.appendChild(svgEl("circle", { cx: h.x, cy: h.y, r: 16, fill: h.kind === "any" ? "#fffaf0" : TILE_INFO[h.kind].color, stroke: "#8a6d4a", "stroke-width": 2, "pointer-events": "none" }));
+      const t = svgEl("text", { x: h.x, y: h.y + 4, "text-anchor": "middle", class: "shima-harbor", "pointer-events": "none" });
+      t.textContent = h.kind === "any" ? "3:1" : RES_NAMES[h.kind] + "2";
+      svg.appendChild(t);
+    });
+
+    const roadMode = control && (g.phase === "setup-road" || (g.phase === "main" && (ui.mode === "road" || g.freeRoads > 0)));
     g.edges.forEach(function (e, ei) {
       const a = g.vertices[e.a];
       const b = g.vertices[e.b];
@@ -652,12 +858,20 @@
       const dot = makeElement("span", "cave-token");
       dot.style.background = COLORS[i];
       row.appendChild(dot);
-      row.appendChild(makeElement("span", "shima-name", nameOf(i) + (i === net.seat ? "（あなた）" : "") + " " + points(i) + "点"));
-      if (canSeeHand(i) && pl.hand !== null) {
+      const seeAll = canSeeHand(i) && pl.hand !== null;
+      row.appendChild(makeElement("span", "shima-name", nameOf(i) + (i === net.seat ? "（あなた）" : "") + " " + points(i, seeAll) + "点"));
+      if (seeAll) {
         for (const r of RES) row.appendChild(makeElement("span", "shima-res res-" + r, RES_NAMES[r] + " " + pl.hand[r]));
       } else {
         row.appendChild(makeElement("span", "shima-hidden", "手札 " + cardCount(i) + " 枚"));
       }
+      const devN = pl.dev ? pl.dev.length : pl.devCount || 0;
+      const extra = [];
+      if (devN) extra.push("発展カード " + devN + " 枚");
+      if (pl.knights) extra.push("⚔️×" + pl.knights);
+      if (g.longest === i) extra.push("🛤️いちばん長い道 +2");
+      if (g.army === i) extra.push("⚔️いちばん大きい騎士団 +2");
+      if (extra.length) row.appendChild(makeElement("span", "shima-hidden", extra.join("　")));
       table.appendChild(row);
     });
     return table;
@@ -730,15 +944,15 @@
     const give = makeElement("select");
     const get = makeElement("select");
     for (const r of RES) {
-      const o1 = makeElement("option", "", RES_NAMES[r] + "×4");
+      const o1 = makeElement("option", "", RES_NAMES[r] + "×" + rate(p, r));
       o1.value = r;
-      o1.disabled = g.players[p].hand[r] < 4;
+      o1.disabled = g.players[p].hand[r] < rate(p, r);
       give.appendChild(o1);
       const o2 = makeElement("option", "", RES_NAMES[r] + "×1");
       o2.value = r;
       get.appendChild(o2);
     }
-    const firstOk = RES.find(function (r) { return g.players[p].hand[r] >= 4; });
+    const firstOk = RES.find(function (r) { return g.players[p].hand[r] >= rate(p, r); });
     if (firstOk) give.value = firstOk;
     market.appendChild(give);
     market.appendChild(makeElement("span", "", " → "));
@@ -795,6 +1009,18 @@
       const r = makeElement("button", "big-button", "🎲 サイコロを振る");
       r.addEventListener("click", function () { send({ type: "roll" }); });
       buttons.appendChild(r);
+      if (canPlayDev(p, "knight")) {
+        const k = makeElement("button", "small-button", "⚔️ 先に騎士を使う");
+        k.addEventListener("click", function () { send({ type: "dev", kind: "knight" }); });
+        buttons.appendChild(k);
+      }
+    } else if (control && g.phase === "steal") {
+      buttons.appendChild(makeElement("span", "", "だれからもらう？ "));
+      g.victims.forEach(function (v) {
+        const b = makeElement("button", "small-button", nameOf(v) + "（" + cardCount(v) + "枚）");
+        b.addEventListener("click", function () { send({ type: "steal", v: v }); });
+        buttons.appendChild(b);
+      });
     } else if (control && g.phase === "main") {
       const builds = [
         ["road", "道（" + costText(COST.road) + "）"],
@@ -803,13 +1029,18 @@
       ];
       for (const [k, label] of builds) {
         const b = makeElement("button", "small-button" + (ui.mode === k ? " current" : ""), label);
-        b.disabled = !canPay(p, COST[k]);
+        b.disabled = !canPay(p, COST[k]) || pieces(p, k) >= LIMIT[k];
         b.addEventListener("click", function () {
           ui.mode = ui.mode === k ? null : k;
           render();
         });
         buttons.appendChild(b);
       }
+      const buy = makeElement("button", "small-button", "発展カード（" + costText(COST.dev) + "）");
+      buy.disabled = !canPay(p, COST.dev) || !g.devDeck.length;
+      buy.addEventListener("click", function () { send({ type: "buyDev" }); });
+      buttons.appendChild(buy);
+      if (g.freeRoads > 0) buttons.appendChild(makeElement("p", "mode-note", "🛤️ ただの道があと " + g.freeRoads + " 本。光っとる辺を押してね"));
       const end = makeElement("button", "big-button", "番を終わる");
       end.addEventListener("click", function () { send({ type: "end" }); });
       buttons.appendChild(end);
@@ -818,6 +1049,8 @@
     }
     area.appendChild(buttons);
 
+    const devBox = renderDevCards();
+    if (devBox) area.appendChild(devBox);
     if (control && g.phase === "main") {
       area.appendChild(renderMarket());
       if (g.offer === null) area.appendChild(renderOfferMaker());
@@ -830,7 +1063,56 @@
     });
     change.appendChild(cb);
     area.appendChild(change);
-    area.appendChild(makeElement("p", "mode-note", "家1点・町2点。先に" + GOAL + "点で勝ち。家どうしは1つ以上はなす。7が出たら嵐（資源8枚以上の人は半分なくなる）。"));
+    area.appendChild(makeElement("p", "mode-note", "家1点・町2点・いちばん長い道（5本以上）2点・いちばん大きい騎士団（騎士3枚以上）2点・記念碑1点。先に" + GOAL + "点で勝ち。家どうしは1つ以上はなす。7が出たら嵐（資源8枚以上の人は半分なくなる）。海の○は港：そこに家があると 3:1（○に書いた資源なら 2:1）で交換できる。発展カードは買った番には使えず、1番に1枚まで。"));
+  }
+
+  // 自分の発展カード（見てよい人の分だけ）
+  function renderDevCards() {
+    const who = net.role === "local" ? g.current : net.seat;
+    if (who === null || who < 0 || !g.players[who] || !g.players[who].dev || !g.players[who].dev.length) return null;
+    const box = makeElement("div", "shima-dev");
+    box.appendChild(makeElement("p", "shima-dev-title", (net.role === "local" ? nameOf(who) + "の" : "あなたの") + "発展カード"));
+    const myTurnNow = canControl() && who === g.current;
+    const counts = {};
+    g.players[who].dev.forEach(function (c) { counts[c.kind] = (counts[c.kind] || 0) + 1; });
+    Object.keys(counts).forEach(function (kind) {
+      const info = DEV_INFO[kind];
+      const row = makeElement("div", "shima-dev-row");
+      row.appendChild(makeElement("span", "shima-dev-name", info.name + (counts[kind] > 1 ? " ×" + counts[kind] : "")));
+      row.appendChild(makeElement("span", "shima-dev-desc", info.desc));
+      if (myTurnNow && canPlayDev(who, kind)) {
+        let r1, r2;
+        if (kind === "plenty" || kind === "monopoly") {
+          r1 = resSelect();
+          row.appendChild(r1);
+          if (kind === "plenty") {
+            r2 = resSelect();
+            row.appendChild(r2);
+          }
+        }
+        const use = makeElement("button", "small-button", "使う");
+        use.addEventListener("click", function () {
+          if (kind === "plenty") send({ type: "dev", kind: kind, r1: r1.value, r2: r2.value });
+          else if (kind === "monopoly") send({ type: "dev", kind: kind, r: r1.value });
+          else send({ type: "dev", kind: kind });
+        });
+        row.appendChild(use);
+      } else if (kind !== "vp" && myTurnNow) {
+        row.appendChild(makeElement("span", "shima-dev-desc", g.devPlayed ? "（この番はもう使った）" : "（次の番から使える）"));
+      }
+      box.appendChild(row);
+    });
+    return box;
+  }
+
+  function resSelect() {
+    const sel = makeElement("select");
+    for (const r of RES) {
+      const o = makeElement("option", "", RES_NAMES[r]);
+      o.value = r;
+      sel.appendChild(o);
+    }
+    return sel;
   }
 
   function pickLocal(n) {
@@ -987,7 +1269,7 @@
     name: "島の村づくり",
     players: "2〜4",
     origin: "カタン",
-    description: "サイコロで資源を集めて、道・家・町を作って村を広げる。オンラインで手札をかくして遊べる",
+    description: "サイコロで資源を集めて、道・家・町を作って村を広げる。港や発展カードも使って10点をめざす。オンラインで手札をかくして遊べる",
     howToPlay: "",
     online: true,
     start: function (gameArea) {
