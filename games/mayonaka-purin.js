@@ -20,23 +20,26 @@
     show: { name: "あやしがり", icon: "🎭", text: "いちばん多く票を集めたら、あなた1人の勝ち。わざとあやしくふるまおう。" },
   };
 
+  // おてつだいになれる人数のさいだい（元の遊びと同じ）
+  const HELP_CAP = { 4: 0, 5: 1, 6: 1, 7: 2, 8: 2 };
+
   function setup(names, first, opts) {
     const n = names.length;
-    const dice = names.map(() => 1 + Math.floor(Math.random() * 6));
+    // 4人のときはサイコロ2つ（2回起きる）、5人以上は1つ
+    const dice = names.map(() => {
+      const list = [1 + Math.floor(Math.random() * 6)];
+      if (n === 4) list.push(1 + Math.floor(Math.random() * 6));
+      return list;
+    });
     const roles = names.map(() => "sleep");
     const thief = Math.floor(Math.random() * n);
     roles[thief] = "thief";
-    if (opts.show && n >= 6) {
+    // 6人以上は「あやしがり」が1人入る（元の遊びと同じ。オプションで外せる）
+    if (opts.show !== false && n >= 6) {
       const others = names.map((_, i) => i).filter((i) => i !== thief);
       roles[others[Math.floor(Math.random() * others.length)]] = "show";
     }
-    // 5人以上: どろぼうと同じ時間に起きたおやすみさんは「おてつだい」になる
-    if (n >= 5) {
-      roles.forEach(function (r, i) {
-        if (r === "sleep" && dice[i] === dice[thief]) roles[i] = "help";
-      });
-    }
-    return {
+    const s = {
       names: names,
       dice: dice,
       roles: roles,
@@ -44,44 +47,78 @@
       peek: names.map(() => null), // だれのサイコロをのぞいたか
       ok: names.map(() => false), // 夜の確認がすんだか
       votes: names.map(() => -1),
-      phase: "night", // night / talk / vote / result
+      phase: "night", // (pick) / night / talk / vote / result
+      witnesses: [],
       log: [],
     };
+    s.eatAt = hours(s, thief)[0]; // どろぼうは（2回起きるときは早いほうの時間に）食べる
+    // どろぼうが食べるところを見たおやすみさん
+    s.witnesses = names.map((_, i) => i).filter((i) => roles[i] === "sleep" && hours(s, i).indexOf(s.eatAt) >= 0);
+    const cap = HELP_CAP[n] || 0;
+    if (s.witnesses.length > cap && cap > 0) {
+      s.phase = "pick"; // 見た人が多いときは、どろぼうが味方にする人を選ぶ
+    } else if (cap > 0) {
+      s.witnesses.forEach((i) => (s.roles[i] = "help"));
+    }
+    return s;
   }
 
-  function awakeWith(s, i) {
-    return s.names.map((_, k) => k).filter((k) => k !== i && s.dice[k] === s.dice[i]);
+  function hours(s, i) {
+    return Array.from(new Set(s.dice[i])).sort((a, b) => a - b);
   }
 
-  // ひとりで起きたおやすみさん（とあやしがり）は、だれか1人のサイコロをのぞける
+  function awakeWith(s, i, h) {
+    return s.names.map((_, k) => k).filter((k) => k !== i && hours(s, k).indexOf(h) >= 0);
+  }
+
+  // ひとりで起きたおやすみさん（とあやしがり）は、だれか1人のサイコロをのぞける（5人以上のとき）
   function canPeek(s, i) {
-    return s.roles[i] !== "thief" && s.roles[i] !== "help" && awakeWith(s, i).length === 0;
+    if (s.names.length < 5) return false;
+    return s.roles[i] !== "thief" && s.roles[i] !== "help" && awakeWith(s, i, s.dice[i][0]).length === 0;
   }
 
   // 夜に見たこと（その人だけが知っていること）
   function notes(s, i) {
     const list = [];
-    const d = s.dice[i];
-    const td = s.dice[s.thief];
-    const mates = awakeWith(s, i);
-    list.push("あなたは " + d + " 時に目をさました。");
-    if (mates.length) list.push("いっしょに起きていたのは " + mates.map((k) => s.names[k]).join("・") + "。");
-    else list.push("起きていたのは、あなた1人だった。");
-    if (i === s.thief) {
-      list.push("あなたはプリンを食べた。😋");
-      if (mates.length) list.push(mates.map((k) => s.names[k]).join("・") + " に見られた！" + (s.names.length >= 5 ? "（その人はあなたの味方「おてつだい」になった）" : ""));
-    } else if (d === td) {
-      list.push("👀 " + s.names[s.thief] + " がプリンを食べるのを見た！");
-    } else if (d < td) {
-      list.push("冷蔵庫を見たら、プリンはまだあった。");
-    } else {
-      list.push("冷蔵庫を見たら、プリンはもうなかった！");
-    }
-    if (s.peek[i] !== null) list.push("🔎 " + s.names[s.peek[i]] + " のサイコロをのぞいたら " + s.dice[s.peek[i]] + " だった。");
+    const T = s.eatAt;
+    const hs = hours(s, i);
+    list.push("あなたは " + hs.join("時と") + "時に目をさました。");
+    hs.forEach(function (d) {
+      const mates = awakeWith(s, i, d);
+      const pre = hs.length > 1 ? d + "時：" : "";
+      if (mates.length) list.push(pre + "いっしょに起きていたのは " + mates.map((k) => s.names[k]).join("・") + "。");
+      else list.push(pre + "起きていたのは、あなた1人だった。");
+      if (i === s.thief) {
+        if (d === T) {
+          list.push(pre + "あなたはプリンを食べた。😋");
+          const seen = mates.filter((k) => s.roles[k] !== "thief");
+          if (seen.length) list.push(seen.map((k) => s.names[k]).join("・") + " に見られた！");
+          const helpers = s.roles.map((r, k) => k).filter((k) => s.roles[k] === "help");
+          if (helpers.length) list.push("🤫 味方の「おてつだい」は " + helpers.map((k) => s.names[k]).join("・") + "。");
+        } else list.push(pre + "（もう食べたあと）");
+      } else if (d === T) {
+        list.push(pre + "👀 " + s.names[s.thief] + " がプリンを食べるのを見た！");
+      } else if (d < T) {
+        list.push(pre + "冷蔵庫を見たら、プリンはまだあった。");
+      } else {
+        list.push(pre + "冷蔵庫を見たら、プリンはもうなかった！");
+      }
+    });
+    if (s.roles[i] === "help") list.push("あなたは どろぼうの味方「おてつだい」になった。");
+    if (s.peek[i] !== null) list.push("🔎 " + s.names[s.peek[i]] + " のサイコロをのぞいたら " + s.dice[s.peek[i]].join("・") + " だった。");
     return list;
   }
 
   function apply(s, a, seat) {
+    if (s.phase === "pick") {
+      if (seat !== s.thief || a.type !== "follow") return "どろぼうが味方を選ぶのを待ってね";
+      const cap = HELP_CAP[s.names.length] || 0;
+      const list = Array.isArray(a.targets) ? Array.from(new Set(a.targets)) : [];
+      if (!list.length || list.length > cap || list.some((t) => s.witnesses.indexOf(t) < 0)) return cap + "人まで選んでね";
+      list.forEach((t) => (s.roles[t] = "help"));
+      s.phase = "night";
+      return null;
+    }
     if (s.phase === "night") {
       if (a.type === "peek") {
         if (!canPeek(s, seat)) return "あなたはのぞけんよ";
@@ -139,18 +176,22 @@
       v.me = {
         seat: seat,
         role: s.roles[seat],
-        die: s.dice[seat],
+        die: s.dice[seat].slice(),
         notes: notes(s, seat),
         canPeek: canPeek(s, seat) && s.peek[seat] === null,
         ok: s.ok[seat],
         voted: s.votes[seat] >= 0,
       };
     }
+    if (s.phase === "pick" && seat === s.thief) {
+      v.pick = { witnesses: s.witnesses.slice(), cap: HELP_CAP[s.names.length] };
+    }
     if (s.phase === "result") {
       v.dice = s.dice;
       v.roles = s.roles;
       v.votes = s.votes;
       v.thief = s.thief;
+      v.eatAt = s.eatAt;
       v.result = result(s);
     }
     return v;
@@ -171,7 +212,7 @@
     const card = el("div", "purin-card purin-" + me.role);
     card.appendChild(el("p", "purin-role", r.icon + " " + r.name));
     card.appendChild(el("p", "purin-role-text", r.text));
-    card.appendChild(el("p", "purin-die", DICE[me.die] + " " + me.die));
+    card.appendChild(el("p", "purin-die", me.die.map((d) => DICE[d] + " " + d).join("　")));
     const ul = el("ul", "purin-notes");
     me.notes.forEach((t) => ul.appendChild(el("li", "", t)));
     card.appendChild(ul);
@@ -181,6 +222,36 @@
   function render(v, ctx) {
     const box = ctx.box;
     const me = v.me;
+
+    if (v.phase === "pick") {
+      box.appendChild(el("p", "status", "🌙 夜"));
+      if (v.pick) {
+        const ui = ctx.ui;
+        ui.follow = ui.follow || [];
+        box.appendChild(el("p", "purin-talk", "🍮 プリンを食べるところを " + v.pick.witnesses.map((i) => v.names[i]).join("・") + " に見られた！味方の「おてつだい」にする人を " + v.pick.cap + " 人まで選んでね（選ばれんかった人は、あなたがどろぼうだと知っとるおやすみさんのまま）"));
+        const row = el("div", "buttons");
+        v.pick.witnesses.forEach(function (i) {
+          const on = ui.follow.indexOf(i) >= 0;
+          row.appendChild(
+            btn("small-button" + (on ? " current" : ""), (on ? "✅ " : "") + v.names[i], function () {
+              if (on) ui.follow = ui.follow.filter((x) => x !== i);
+              else if (ui.follow.length < v.pick.cap) ui.follow.push(i);
+              ctx.box.innerHTML = "";
+              render(v, ctx);
+            })
+          );
+        });
+        box.appendChild(row);
+        const go = btn("big-button", "この人を味方にする", function () {
+          ctx.act({ type: "follow", targets: ui.follow.slice() });
+        });
+        go.disabled = ui.follow.length === 0;
+        box.appendChild(el("div", "mode-select")).appendChild(go);
+      } else {
+        box.appendChild(el("p", "mode-note", "どろぼうが何かしとるみたい…ちょっと待ってね"));
+      }
+      return;
+    }
 
     if (v.phase === "night") {
       box.appendChild(el("p", "status", "🌙 夜"));
@@ -262,16 +333,16 @@
     v.names.forEach(function (n, i) {
       const line = el("div", "purin-line" + (r.top.indexOf(i) >= 0 ? " tb-now" : ""));
       line.textContent =
-        ROLE[v.roles[i]].icon + " " + n + "（" + ROLE[v.roles[i]].name + "）" + DICE[v.dice[i]] + v.dice[i] + "時　票 " + r.count[i] + "　→ " + v.names[v.votes[i]] + " に投票";
+        ROLE[v.roles[i]].icon + " " + n + "（" + ROLE[v.roles[i]].name + "）" + v.dice[i].map((d) => DICE[d] + d).join("・") + "時　票 " + r.count[i] + "　→ " + v.names[v.votes[i]] + " に投票";
       table.appendChild(line);
     });
     box.appendChild(table);
     // 夜のできごとを時間順に
     const night = el("ul", "purin-notes");
     for (let h = 1; h <= 6; h++) {
-      const up = v.names.filter((_, i) => v.dice[i] === h);
+      const up = v.names.filter((_, i) => v.dice[i].indexOf(h) >= 0);
       if (!up.length) continue;
-      night.appendChild(el("li", "", h + "時: " + up.join("・") + " が起きた" + (v.dice[v.thief] === h ? "（ここでプリンが食べられた）" : "")));
+      night.appendChild(el("li", "", h + "時: " + up.join("・") + " が起きた" + (v.eatAt === h ? "（ここでプリンが食べられた）" : "")));
     }
     box.appendChild(el("p", "tb-label", "夜のできごと"));
     box.appendChild(night);
@@ -288,27 +359,28 @@
         key: "show",
         label: "あやしがり（6人以上のとき）",
         choices: [
-          { label: "なし", value: false },
           { label: "あり", value: true },
+          { label: "なし", value: false },
         ],
       },
     ],
     rules:
       "<p>冷蔵庫のプリンが夜のあいだに1つなくなった！犯人（プリンどろぼう）は1人だけ。</p>" +
-      "<p><b>夜</b>: みんなのサイコロ（1〜6）が自動でふられて、出た目の時間に目をさます。自分の画面で、役わりと夜に見たことを確認しよう。</p>" +
-      "<ul><li>どろぼうは自分の時間にプリンを食べる。同じ時間に起きた人には見られる</li>" +
+      "<p><b>夜</b>: みんなのサイコロ（1〜6）が自動でふられて、出た目の時間に目をさます（<b>4人のときはサイコロ2つで、2回起きる</b>）。自分の画面で、役わりと夜に見たことを確認しよう。</p>" +
+      "<ul><li>どろぼうは自分の時間にプリンを食べる（2回起きるときは早いほう）。同じ時間に起きた人には見られる</li>" +
       "<li>どろぼうより前に起きた人は「プリンはまだあった」、後に起きた人は「もうなかった」とわかる</li>" +
-      "<li>1人だけで起きた人は、だれか1人のサイコロの目をのぞける</li>" +
-      "<li>5人以上のとき、どろぼうが食べるところを見た人は「おてつだい」になって、どろぼうの味方になる</li></ul>" +
+      "<li>5人以上のとき、1人だけで起きた人は、だれか1人のサイコロの目をのぞける</li>" +
+      "<li>5人以上のとき、どろぼうが食べるところを見た人は「おてつだい」になって、どろぼうの味方になる（5〜6人は1人まで、7〜8人は2人まで。多いときはどろぼうが選ぶ）</li>" +
+      "<li>6人以上のときは「あやしがり」が1人まじる。いちばん票を集めたら、あやしがりの1人勝ち</li></ul>" +
       "<p><b>朝</b>: みんなで話し合う（うそもOK）。そのあと1人1票、どろぼうだと思う人に投票。</p>" +
-      "<p><b>勝ち負け</b>: いちばん票が多い人（同じ数なら全員）の中にどろぼうがいたら、おやすみさんチームの勝ち。いなかったら、どろぼうとおてつだいの勝ち。<br>" +
-      "「あやしがり」ありのときは、あやしがりがいちばん票を集めたら、あやしがりの1人勝ち。</p>" +
+      "<p><b>勝ち負け</b>: いちばん票が多い人（同じ数なら全員）の中にどろぼうがいたら、おやすみさんチームの勝ち。いなかったら、どろぼうとおてつだいの勝ち。</p>" +
       "<p>おすすめはオンライン（それぞれのスマホで確認・投票できる）。この端末で交代するときは、夜に見たことを覚えておいてね。</p>",
     setup: setup,
     apply: apply,
     view: view,
     actors: function (s) {
       const all = s.names.map((_, i) => i);
+      if (s.phase === "pick") return [s.thief];
       if (s.phase === "night") return all.filter((i) => !s.ok[i]);
       if (s.phase === "vote") return all.filter((i) => s.votes[i] < 0);
       return [];
