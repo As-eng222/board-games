@@ -3023,3 +3023,104 @@ button.tc:not(:disabled):active {
   background: white;
   padding: 2px;
 }
+
+/* ---------- ルドー ---------- */
+.ld-people {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  font-size: 0.85rem;
+}
+.ld-person {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #eee;
+}
+.ld-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+}
+.ld-board {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(15, 1fr);
+  width: 100%;
+  max-width: 420px;
+  margin: 8px auto;
+  aspect-ratio: 1;
+  border: 2px solid #555;
+  background: white;
+}
+.ld-cell {
+  --c: #ccc;
+  border: 0.5px solid #ddd;
+}
+.ld-base {
+  border: none;
+  background: var(--c);
+  opacity: 0.75;
+}
+.ld-base.ld-off {
+  opacity: 0.2;
+}
+.ld-track {
+  background: white;
+}
+.ld-start,
+.ld-home {
+  background: var(--c);
+}
+.ld-star {
+  background: radial-gradient(circle, #f2b705 0 22%, white 25%);
+}
+.ld-center {
+  border: none;
+}
+.ld-goal {
+  position: absolute;
+  left: 40%;
+  top: 40%;
+  width: 20%;
+  height: 20%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.4rem;
+  background: conic-gradient(from -45deg, #22a55a 0 25%, #f2b705 0 50%, #3b82f6 0 75%, #e8505b 0);
+}
+.ld-token {
+  position: absolute;
+  width: 5.2%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  border: 2px solid white;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.6);
+  padding: 0;
+  transition: left 0.3s ease, top 0.3s ease;
+}
+.ld-can {
+  cursor: pointer;
+  animation: glow-pulse 1.2s ease-in-out infinite;
+  z-index: 2;
+}
+.anim .ld-last {
+  animation: pop 0.4s ease-out;
+}
+.ld-dice-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+.ld-die {
+  font-size: 3rem;
+  line-height: 1;
+}
+.anim .ld-rolled {
+  animation: yt-roll 0.6s ease-out;
+  --spin: 540deg;
+}
