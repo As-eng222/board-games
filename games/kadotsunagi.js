@@ -393,6 +393,7 @@
     id: "kadotsunagi",
     name: "かどつなぎ",
     players: "2〜4",
+    origin: "ブロックス",
     description: "ブロックを角だけでつなげて広げる陣取り。たくさん置けた人の勝ち",
     howToPlay: "",
     start: function (gameArea) {

@@ -322,6 +322,7 @@
     id: "doukutsu-tanken",
     name: "洞窟探検",
     players: "2〜6",
+    origin: "海底探険",
     description: "みんなでランプの油を分け合って、宝を拾って入口まで帰る運だめし",
     howToPlay: "",
     start: function (gameArea) {

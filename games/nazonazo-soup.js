@@ -175,6 +175,7 @@
     id: "nazonazo-soup",
     name: "なぞなぞスープ",
     players: "3〜",
+    origin: "ウミガメのスープ",
     description: "ふしぎな話の理由を「はい・いいえ」の質問だけで当てる会話ゲーム",
     howToPlay: "",
     start: function (gameArea) {

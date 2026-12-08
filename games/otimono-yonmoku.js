@@ -343,6 +343,7 @@
     id: "otimono-yonmoku",
     name: "落ちもの四目",
     players: 2,
+    origin: "コネクトフォー（四目並べ）",
     description: "列を選ぶとコマが下まで落ちる。縦・横・斜めに4つ並べたら勝ち（3つ・5つも選べる）。CP とも遊べる",
     howToPlay: "",
     start: function (gameArea) {

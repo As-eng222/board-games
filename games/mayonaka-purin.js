@@ -326,6 +326,7 @@
     id: "mayonaka-purin",
     name: "真夜中のプリン",
     players: "4〜8",
+    origin: "チーズどろぼう",
     description: "夜にプリンを食べたのはだれ？サイコロの時間に目をさまして、朝に犯人さがし。オンライン向き",
     howToPlay: "",
     online: true,

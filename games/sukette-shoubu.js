@@ -374,6 +374,7 @@
     id: "sukette-shoubu",
     name: "すけっと勝負",
     players: "3〜6",
+    origin: "小早川",
     description: "大きい数字が勝つ。でも、いちばん小さい人には「すけっと」が足される。どんぐりを賭けて大逆転！",
     howToPlay: "",
     online: true,

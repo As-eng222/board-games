@@ -431,6 +431,7 @@
     id: "sukima-puzzle",
     name: "すきまパズル",
     players: "1〜4",
+    origin: "ウボンゴ",
     description: "すきまをブロックでぴったり埋める早解き。交代でタイムを競う",
     howToPlay: "",
     start: function (gameArea) {

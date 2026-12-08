@@ -309,6 +309,7 @@
     id: "hoshitobi",
     name: "星とび",
     players: "2〜3",
+    origin: "ダイヤモンドゲーム（チャイニーズチェッカー）",
     description: "星形の盤で、コマをとびこえながら向かいの角まで全部運ぶ",
     howToPlay: "",
     start: function (gameArea) {

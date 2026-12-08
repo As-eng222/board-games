@@ -986,6 +986,7 @@
     id: "shima-murazukuri",
     name: "島の村づくり",
     players: "2〜4",
+    origin: "カタン",
     description: "サイコロで資源を集めて、道・家・町を作って村を広げる。オンラインで手札をかくして遊べる",
     howToPlay: "",
     online: true,

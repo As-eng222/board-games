@@ -767,6 +767,7 @@
     id: "kabuse-sanmoku",
     name: "かぶせ三目",
     players: 2,
+    origin: "ゴブレットゴブラーズ",
     description: "大きいコマで小さいコマをかぶせられる三目並べ。CP とも遊べる",
     howToPlay: HOW_TO_PLAY,
     start: function (gameArea) {

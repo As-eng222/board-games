@@ -3490,3 +3490,14 @@ button.dm-tile { cursor: pointer; }
 .dm-back { width: 10px; height: 18px; background: #333; border: 1px solid #fff; border-radius: 2px; margin-right: -2px; }
 .dm-mini-row { display: flex; flex-wrap: wrap; gap: 2px; width: 100%; }
 .dm-mini-row .dm-tile { --dm: 12px; padding: 1px; }
+
+/* 一覧の「元になった遊び」 */
+.game-card .origin {
+  font-size: 12px;
+  color: #8a6d2a;
+  background: #f6ecd6;
+  border-radius: 6px;
+  padding: 1px 8px;
+  margin: -4px 0 6px;
+  display: inline-block;
+}

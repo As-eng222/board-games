@@ -23,6 +23,8 @@ function showMenu() {
   for (const game of GAMES) {
     const item = makeElement("li", "game-card");
     item.appendChild(makeElement("h3", "", game.name));
+    // origin … 元になった遊びの名前（あるゲームだけ）
+    if (game.origin) item.appendChild(makeElement("p", "origin", "元になった遊び：" + game.origin));
     item.appendChild(makeElement("p", "", game.description));
     item.appendChild(makeElement("p", "players", game.players + "人で遊ぶ"));
 
@@ -45,6 +47,7 @@ function showMenu() {
 // options.sub … トランプのように、中でさらに遊びを選ぶゲームのとき、どれを開くか
 function startGame(game, options) {
   gameTitle.textContent = game.name;
+  gameTitle.title = game.origin ? "元になった遊び：" + game.origin : "";
   gameArea.innerHTML = "";
   gameArea.dataset.game = game.id; // 今どのゲームか（キー操作を使うゲームが確かめる用）
 

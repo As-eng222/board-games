@@ -490,6 +490,7 @@
     id: "kururin-koushin",
     name: "くるりん行進",
     players: "3〜5",
+    origin: "スカウト",
     description: "手札の順番は変えられん！カードをくるっと回して、となりどうしをまとめて出す。どうぶつパレードのカードゲーム",
     howToPlay: "",
     online: true,

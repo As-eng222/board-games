@@ -359,6 +359,7 @@
     id: "hanabin-jiken",
     name: "ねこの花びん事件",
     players: "3〜4",
+    origin: "藪の中",
     description: "花びんを割ったのはどのねこ？2ひきだけのぞいて推理。スタンプの重ね方がかけひき",
     howToPlay: "",
     online: true,
