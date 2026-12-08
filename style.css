@@ -3535,3 +3535,59 @@ button.dm-tile { cursor: pointer; }
 .sukima-score-got { font-weight: bold; }
 .anim .sukima-score-got { display: inline-block; animation: pop 0.5s ease-out; }
 .sukima-score-gems { margin-left: auto; }
+
+/* ---------- パソコンなど横に広い画面 ---------- */
+/* スマホは縦長の1列。画面の幅が 900px 以上のときだけ、横幅いっぱい使う */
+@media (min-width: 900px) {
+  main {
+    max-width: 1400px;
+    padding: 16px 32px;
+  }
+  #game-list {
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  }
+  /* 盤は、画面の高さに入るいちばん大きいサイズに */
+  .db-board,
+  .gm-board,
+  .mm-board,
+  .uh-board,
+  .ld-board {
+    max-width: min(100%, 72vh);
+  }
+  .bg-board {
+    max-width: min(100%, 900px);
+  }
+  .mc-board {
+    max-width: 900px;
+    margin: 10px auto;
+  }
+  .bg-board {
+    --bgs: min(40px, 3.2vw, 5.4vh);
+  }
+  .shima-board {
+    display: block;
+    width: min(100%, calc(68vh * 1.125));
+    margin: 8px auto;
+  }
+  .sukima-board {
+    width: min(100%, 55vh);
+  }
+  /* 人の一覧や手札は横にならべる */
+  .shima-players {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(420px, 1fr));
+    gap: 6px;
+  }
+  .hf-table,
+  .ph-table,
+  .dm-table {
+    padding: 16px 24px;
+  }
+  .hf-card {
+    width: 56px;
+    height: 82px;
+  }
+  .hf-pic {
+    font-size: 28px;
+  }
+}
