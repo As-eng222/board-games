@@ -5,6 +5,7 @@
 //   ・サイコロ2つ（1〜3）を振って、その合計から「持っている宝の数」を引いた分だけ進む
 //   ・1回だけ「引き返す」ができる。入口まで帰れたら、持っている宝が自分のものになる
 //   ・油がなくなったとき、まだ洞窟の中にいる人は宝を全部落としてしまう
+//     落とした宝は洞窟のいちばん奥に3個ずつの山になって沈み、次の回に拾える（山1つで宝1個と数える）
 //   ・これを3回くり返して、宝の点数がいちばん多い人の勝ち
 
 (function () {
@@ -119,7 +120,7 @@
     const tile = g.path[me.pos];
     if (tile.taken) return;
     tile.taken = true;
-    me.held.push({ level: tile.level, value: tile.value });
+    me.held.push({ level: tile.level, value: tile.value, n: tile.n || 1 });
     g.log = NAMES[g.current] + "は宝（" + LEVEL_MARKS[tile.level] + "）を拾った";
     endTurn();
   }
@@ -132,6 +133,7 @@
     tile.taken = false;
     tile.level = t.level;
     tile.value = t.value;
+    tile.n = t.n;
     g.log = NAMES[g.current] + "は宝を置いて身軽になった";
     endTurn();
   }
@@ -154,13 +156,32 @@
         lines.push(NAMES[i] + ": 帰れんかった… 宝 " + p.held.length + " 個を落とした");
       }
     });
+    // 落とした宝: 入口に近い人の分から順に、3個ずつの山にしていちばん奥へ
+    const lost = [];
+    g.players
+      .map(function (p, i) { return { p: p, i: i }; })
+      .filter(function (x) { return !x.p.safe && x.p.held.length; })
+      .sort(function (a, b) { return a.p.pos - b.p.pos; })
+      .forEach(function (x) { x.p.held.forEach(function (t) { lost.push(t); }); });
+    g.sunk = [];
+    for (let k = 0; k < lost.length; k += 3) {
+      const pile = lost.slice(k, k + 3);
+      g.sunk.push({
+        level: Math.max.apply(null, pile.map(function (t) { return t.level; })),
+        value: pile.reduce(function (a, t) { return a + t.value; }, 0),
+        n: pile.reduce(function (a, t) { return a + (t.n || 1); }, 0),
+        taken: false,
+      });
+    }
+    if (g.sunk.length) lines.push("落ちた宝は " + g.sunk.length + " つの山になって、洞窟のいちばん奥に沈んだ");
     g.roundReport = lines;
     g.phase = g.round >= ROUNDS ? "end" : "round-end";
   }
 
   function nextRound() {
     // 拾われたマスは消して、洞窟を短くする
-    g.path = g.path.filter(function (t) { return !t.taken; });
+    g.path = g.path.filter(function (t) { return !t.taken; }).concat(g.sunk || []);
+    g.sunk = [];
     g.round++;
     g.oil = OIL;
     g.dice = null;
@@ -229,7 +250,7 @@
     });
     path.appendChild(entrance);
     g.path.forEach(function (tile, index) {
-      const el = makeElement("div", "cave-tile level-" + tile.level + (tile.taken ? " taken" : ""), tile.taken ? "" : LEVEL_MARKS[tile.level]);
+      const el = makeElement("div", "cave-tile level-" + tile.level + (tile.taken ? " taken" : ""), tile.taken ? "" : LEVEL_MARKS[tile.level] + (tile.n > 1 ? "×" + tile.n : ""));
       g.players.forEach(function (p, i) {
         if (!p.safe && p.pos === index) el.appendChild(token(i));
       });
@@ -243,7 +264,7 @@
       const row = makeElement("div", "cave-player" + (i === g.current && (g.phase === "choose" || g.phase === "act") ? " active" : ""));
       row.appendChild(token(i));
       let state = p.safe ? "帰還" : p.back ? "帰り道" : p.pos === -1 ? "入口" : "もぐり中";
-      row.appendChild(makeElement("span", "", NAMES[i] + "　" + state + "　宝 " + p.held.map(function (t) { return LEVEL_MARKS[t.level]; }).join(" ") + "　合計 " + p.score + " 点"));
+      row.appendChild(makeElement("span", "", NAMES[i] + "　" + state + "　宝 " + p.held.map(function (t) { return LEVEL_MARKS[t.level] + (t.n > 1 ? "×" + t.n : ""); }).join(" ") + "　合計 " + p.score + " 点"));
       table.appendChild(row);
     });
     area.appendChild(table);
@@ -315,7 +336,7 @@
     cb.addEventListener("click", function () { count = null; render(); });
     change.appendChild(cb);
     area.appendChild(change);
-    area.appendChild(makeElement("p", "mode-note", "番のはじめに、持っている宝の数だけ油が減るよ。宝が多いと進みにくくなる。◆が多いほど深くて点数が高い宝（点数は帰るまでひみつ）。"));
+    area.appendChild(makeElement("p", "mode-note", "番のはじめに、持っている宝の数だけ油が減るよ。宝が多いと進みにくくなる。◆が多いほど深くて点数が高い宝（点数は帰るまでひみつ）。帰れんかった人の宝は、いちばん奥に3個ずつの山（×3）になって沈んで、次の回に拾えるよ。"));
   }
 
   GAMES.push({
