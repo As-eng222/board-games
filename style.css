@@ -3352,3 +3352,63 @@ button.hf-card { cursor: pointer; }
 .hf-koi-title, .hf-result-title { font-weight: bold; font-size: 16px; margin: 4px 0; }
 .hf-result-pts { font-size: 18px; font-weight: bold; color: #b5461f; margin: 4px 0 8px; }
 .hf-koi-btn { background: #c0392b; }
+
+/* ---------- テキサスホールデム ---------- */
+.ph-seats {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+  gap: 6px;
+  margin: 6px 0;
+}
+.ph-seat {
+  position: relative;
+  background: rgba(0, 0, 0, 0.05);
+  border: 2px solid transparent;
+  border-radius: 10px;
+  padding: 4px 6px;
+  font-size: 13px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.ph-now { border-color: #f2b705; background: #fff6d6; }
+.ph-me { box-shadow: inset 0 0 0 1px #8a6d2a; }
+.ph-folded { opacity: 0.45; }
+.ph-win { border-color: #39d98a; background: #e6fbef; }
+.anim .ph-win { animation: pop 0.5s ease-out; }
+.ph-head { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+.ph-name { font-weight: bold; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ph-btn {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  border: 2px solid #333;
+  font-size: 10px;
+  font-weight: bold;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ph-stack { font-weight: bold; color: #8a6d2a; }
+.ph-cards { display: flex; gap: 2px; min-height: 22px; align-items: center; }
+.ph-cards .tb-mini + .tb-mini { margin-left: -4px; }
+.ph-said { font-size: 11px; background: #555; color: #fff; border-radius: 6px; padding: 0 5px; align-self: flex-start; }
+.ph-win .ph-said { background: #1f9d5a; }
+.ph-bet { position: absolute; right: 4px; bottom: 4px; font-size: 12px; font-weight: bold; }
+.ph-table {
+  background: radial-gradient(ellipse at center, #2f8a57 0%, #1d5e3a 100%);
+  border: 6px solid #6b4423;
+  border-radius: 60px;
+  padding: 10px 8px 14px;
+  margin: 8px 0;
+  text-align: center;
+}
+.ph-pot { color: #ffe9a8; font-weight: bold; margin: 0 0 6px; font-size: 16px; }
+.ph-board { display: flex; justify-content: center; gap: 5px; }
+.ph-board .tc-empty { opacity: 0.25; }
+.ph-mine { display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 6px 0; }
+.ph-hand-name { font-weight: bold; color: #b5461f; }
+.ph-actions { flex-wrap: wrap; }
+.ph-raise { background: #a0522d; }
