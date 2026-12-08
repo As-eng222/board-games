@@ -150,6 +150,7 @@
       const d2 = 1 + Math.floor(Math.random() * 6);
       s.rolled = [d1, d2];
       s.rollId = (s.rollId || 0) + 1;
+      s.rollBy = seat;
       s.dice = d1 === d2 ? [d1, d1, d1, d1] : [d1, d2];
       s.last = [];
       if (legalSteps(s, seat).length === 0) {
@@ -187,6 +188,7 @@
       dice: s.dice.slice(),
       rolled: s.rolled.slice(),
       rollId: s.rollId || 0,
+      rollBy: s.rollBy === undefined ? s.current : s.rollBy,
       moves: s.over ? [] : legalSteps(s, s.current),
       last: s.last.slice(),
       log: s.log,
@@ -288,8 +290,14 @@
     box.appendChild(board);
 
     const row = makeElement("div", "bg-dice-row");
-    const dice = makeElement("span", "bg-dice" + (v.dice.length ? " bg-rolled" : ""));
-    (v.rolled.length ? v.rolled : [0, 0]).forEach((d) => dice.appendChild(makeElement("span", "bg-die", d ? FACES[d] : "🎲")));
+    // 3Dサイコロ（白の人は白、黒の人は黒のサイコロ）。使いおわった目はうすくする
+    const dark = v.rollBy === 1;
+    const dice = Dice3D.row(v.rolled.length ? v.rolled : [0, 0], "backgammon", v.rollId, dark ? { color: "#2f2a26", pip: "#f4efe6" } : {});
+    if (v.rolled.length === 2 && v.rolled[0] !== v.rolled[1]) {
+      v.rolled.forEach(function (d, i) {
+        if (v.dice.indexOf(d) < 0) dice.children[i].classList.add("d3-used");
+      });
+    }
     row.appendChild(dice);
     if (myTurn && !v.dice.length) {
       const b = makeElement("button", "big-button", "🎲 サイコロをふる");

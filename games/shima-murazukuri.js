@@ -495,6 +495,7 @@
     const d2 = 1 + Math.floor(Math.random() * 6);
     const sum = d1 + d2;
     g.dice = [d1, d2];
+    g.rollId = (g.rollId || 0) + 1; // 何回目にふったか（画面でころがす合図）
     if (sum === 7) {
       // 嵐: 8枚以上持っている人は半分なくす（ランダム）
       const lost = [];
@@ -976,6 +977,18 @@
     }
     status.style.color = COLORS[g.winner !== null ? g.winner : p];
     area.appendChild(status);
+    // 3Dサイコロ（ふる前はゆらゆら。押してもふれる）
+    if (g.winner === null && (g.dice || g.phase === "roll")) {
+      const dr = makeElement("div", "shima-dice");
+      const dice = Dice3D.row(g.dice || [0, 0], "shima", g.dice ? g.rollId || 0 : 0, { size: "40px" });
+      dr.appendChild(dice);
+      if (g.dice) dr.appendChild(makeElement("span", "shima-dice-sum", "＝ " + (g.dice[0] + g.dice[1])));
+      else if (canControl()) {
+        dr.classList.add("shima-dice-can");
+        dr.addEventListener("click", function () { send({ type: "roll" }); });
+      }
+      area.appendChild(dr);
+    }
     // 勝ったら1回だけお祝い
     if (g.winner === null) cheered = false;
     else if (!cheered) {

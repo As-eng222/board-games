@@ -12,7 +12,6 @@
 (function () {
   const COLORS = ["#e8505b", "#22a55a", "#f2b705", "#3b82f6"];
   const GOAL = 56;
-  const FACES = ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
 
   // 15×15 の盤の上の、ぐるっと1周するコース（52マス）
   const TRACK = (function () {
@@ -61,6 +60,8 @@
       rolled: false,
       sixes: 0,
       last: null,
+      moveId: 0,
+      rollBy: first,
       log: [],
       over: false,
       winner: -1,
@@ -100,6 +101,7 @@
       s.die = 1 + Math.floor(Math.random() * 6);
       s.rollId = (s.rollId || 0) + 1;
       s.rolled = true;
+      s.rollBy = seat;
       if (s.die === 6) s.sixes++;
       if (s.sixes >= 3) {
         s.log.push(s.names[seat] + " は 6 が3回続いたので交代");
@@ -120,7 +122,9 @@
       const from = toks[a.t];
       const to = from < 0 ? 0 : from + s.die;
       toks[a.t] = to;
-      s.last = { seat: seat, t: a.t };
+      s.moveId = (s.moveId || 0) + 1;
+      // 動きの記録（画面で1マスずつ動かしたり、つかまったコマを飛ばしたりするのに使う）
+      s.last = { seat: seat, t: a.t, from: from, to: to, id: s.moveId, caps: [] };
       let msg = s.names[seat] + (from < 0 ? " がコマを出した" : " が " + s.die + " すすんだ");
       // 相手のコマをつかまえる
       const at = trackIndex(s, seat, to);
@@ -129,6 +133,7 @@
           if (other === seat) return;
           list.forEach(function (p, k) {
             if (trackIndex(s, other, p) === at) {
+              s.last.caps.push({ seat: other, t: k, from: p });
               list[k] = -1;
               msg += "。" + s.names[other] + " のコマをつかまえた！";
             }
@@ -158,6 +163,7 @@
       die: s.die,
       rollId: s.rollId || 0,
       rolled: s.rolled,
+      rollBy: s.rollBy === undefined ? s.current : s.rollBy,
       movable: s.rolled && !s.over ? legal(s, s.current, s.die) : [],
       last: s.last,
       log: s.log,
@@ -168,14 +174,96 @@
 
   // ---------- 画面 ----------
 
-  // コマの盤の上の場所 [行, 列]
-  function cellOf(v, seat, t) {
-    const pos = v.tokens[seat][t];
-    const slot = v.slot[seat];
+  // コマの盤の上の場所 [行, 列]。slot = 盤のどの角の色か、pos = コースの何マス目か、t = 何番目のコマか（家の中の場所）
+  function cellAt(slot, pos, t) {
     if (pos < 0) return BASE[slot][t];
     if (pos === GOAL) return [7, 7];
     if (pos > 50) return HOME[slot][pos - 51];
     return TRACK[(pos + 13 * slot) % 52];
+  }
+  function cellOf(v, seat, t) {
+    return cellAt(v.slot[seat], v.tokens[seat][t], t);
+  }
+  // [行, 列] → 盤の上の % の位置
+  function pct(at) {
+    return { left: ((at[1] + 0.5) / 15) * 100 + "%", top: ((at[0] + 0.5) / 15) * 100 + "%" };
+  }
+
+  const STEP_MS = 150; // 1マス進むのにかかる時間
+  function hopTime(last) {
+    if (!last) return 0;
+    const steps = last.from < 0 ? 1 : last.to - last.from;
+    return steps * STEP_MS + (last.caps && last.caps.length ? 700 : 0);
+  }
+
+  // さっき動いたコマを、1マスずつぴょんぴょん進める。
+  // element.animate は JavaScript から CSS のアニメーションを動かすしくみ（Web Animations）。
+  // keyframes（コマ送りの絵）を配列で渡すと、その順に動く。
+  function playMove(v, board, tokEls) {
+    const last = v.last;
+    const el = tokEls[last.seat] && tokEls[last.seat][last.t];
+    if (!el) return;
+    const slot = v.slot[last.seat];
+    const path = [];
+    if (last.from < 0) path.push(cellAt(slot, -1, last.t), cellAt(slot, 0, last.t));
+    else for (let p = last.from; p <= last.to; p++) path.push(cellAt(slot, p, last.t));
+    const n = path.length - 1;
+    const base = "translate(-50%, -50%)";
+    const frames = [];
+    path.forEach(function (at, i) {
+      const pos = i === n ? { left: el.style.left, top: el.style.top } : pct(at);
+      frames.push({ left: pos.left, top: pos.top, transform: base, offset: i / n });
+      if (i < n) {
+        // マスとマスのあいだで、ぴょんと上にはねる
+        const nx = pct(path[i + 1]);
+        frames.push({
+          left: "calc((" + pos.left + " + " + nx.left + ") / 2)",
+          top: "calc((" + pos.top + " + " + nx.top + ") / 2)",
+          transform: base + " translateY(-55%) scale(1.3)",
+          offset: (i + 0.5) / n,
+        });
+      }
+    });
+    el.style.zIndex = 5;
+    el.animate(frames, { duration: n * STEP_MS, easing: "linear" });
+    for (let i = 1; i <= n; i++) setTimeout(() => Sound.play("hop"), i * STEP_MS - 40);
+    const endMs = n * STEP_MS;
+
+    // ゴールに入ったらキラキラ
+    if (last.to === GOAL) {
+      burst(board, [7, 7], "✨", endMs);
+      setTimeout(() => Sound.play("goal"), endMs);
+    }
+    // つかまったコマは、💥 のあとで家まで飛んで帰る
+    (last.caps || []).forEach(function (c) {
+      const ce = tokEls[c.seat] && tokEls[c.seat][c.t];
+      const at = cellAt(v.slot[c.seat], c.from, c.t);
+      burst(board, at, "💥", endMs);
+      setTimeout(() => Sound.play("capture"), endMs);
+      if (!ce) return;
+      const p0 = pct(at);
+      ce.animate(
+        [
+          { left: p0.left, top: p0.top, transform: base, offset: 0 },
+          { left: p0.left, top: p0.top, transform: base + " scale(1.4)", offset: 0.15 },
+          { left: "calc((" + p0.left + " + " + ce.style.left + ") / 2)", top: "calc((" + p0.top + " + " + ce.style.top + ") / 2 - 12%)", transform: base + " rotate(540deg) scale(1.2)", offset: 0.6 },
+          { left: ce.style.left, top: ce.style.top, transform: base + " rotate(720deg)", offset: 1 },
+        ],
+        { duration: 700, delay: endMs, easing: "ease-in-out", fill: "backwards" }
+      );
+    });
+    setTimeout(() => (el.style.zIndex = ""), endMs);
+  }
+
+  // 盤の上に 💥 や ✨ を少しのあいだ出す
+  function burst(board, at, mark, delay) {
+    const b = makeElement("div", "ld-burst", mark);
+    const p = pct(at);
+    b.style.left = p.left;
+    b.style.top = p.top;
+    b.style.animationDelay = delay + "ms";
+    board.appendChild(b);
+    setTimeout(() => b.remove(), delay + 900);
   }
 
   function render(v, ctx) {
@@ -233,13 +321,15 @@
     board.appendChild(makeElement("div", "ld-goal", "🏁"));
     // コマ（同じマスに何こかあれば少しずらす）
     const stack = {};
+    const tokEls = v.tokens.map(() => []); // あとで動かすために、コマの部品を覚えておく
     v.tokens.forEach(function (list, seat) {
       list.forEach(function (pos, t) {
         const at = cellOf(v, seat, t);
         const key = at[0] + "," + at[1];
         const k = (stack[key] = (stack[key] || 0) + 1) - 1;
         const can = myTurn && seat === cur && v.movable.indexOf(t) >= 0;
-        const tok = makeElement(can ? "button" : "span", "ld-token" + (can ? " ld-can" : "") + (v.last && v.last.seat === seat && v.last.t === t ? " ld-last" : ""));
+        const tok = makeElement(can ? "button" : "span", "ld-token" + (can ? " ld-can" : ""));
+        tokEls[seat][t] = tok;
         tok.style.background = COLORS[v.slot[seat]];
         tok.style.left = ((at[1] + 0.5) / 15) * 100 + k * 1.5 + "%";
         tok.style.top = ((at[0] + 0.5) / 15) * 100 - k * 1.5 + "%";
@@ -252,10 +342,21 @@
       });
     });
     box.appendChild(board);
+    // 新しい動きなら、コマをぴょんぴょん動かす（同じ動きで描き直したときは動かさない）
+    if (v.last && v.last.id && isNewKey("ludo-move", v.last.id)) playMove(v, board, tokEls);
 
-    // サイコロ
+    // サイコロ（ふった人の色。新しくふったときだけころがる）
     const row = makeElement("div", "ld-dice-row");
-    const die = makeElement("span", "ld-die" + (v.rolled ? " ld-rolled" : ""), v.die ? FACES[v.die] : "🎲");
+    const fresh = isNewKey("ludo-die", v.rollId) && v.rollId > 0;
+    const die = Dice3D.make(v.die, { roll: fresh, size: "54px", color: COLORS[v.slot[v.rollBy]], pip: "#fff" });
+    if (fresh) Sound.play("dice");
+    if (myTurn && !v.rolled) {
+      // サイコロそのものを押してもふれる
+      die.classList.add("ld-die-btn", "d3-idle");
+      die.addEventListener("click", function () {
+        ctx.act({ type: "roll" });
+      });
+    }
     row.appendChild(die);
     if (myTurn && !v.rolled) {
       const b = makeElement("button", "big-button", "🎲 サイコロをふる");
@@ -306,7 +407,8 @@
     max: 4,
     hidden: false,
     cpu: true,
-    cpuDelay: 800,
+    // CPU は、サイコロやコマの動きが終わるのを待ってから次の手をする
+    cpuDelay: (s) => (s.rolled ? 1000 : Math.max(900, 400 + hopTime(s.last))),
     rules:
       "<p>1人4つのコマを、自分の色の出発マスからぐるっと1周させて、自分の色の道を通ってまん中のゴールに全部入れたら勝ち。</p>" +
       "<ul><li>家からコマを出すには <b>6</b> が必要</li><li><b>6</b> が出たらもう1回ふれる（3回続けたら交代）</li>" +

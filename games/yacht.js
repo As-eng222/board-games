@@ -7,7 +7,6 @@
 // 進め方は table.js にまかせる（この端末で交代 / オンライン / CPU）。ここにはルールだけ書く。
 
 (function () {
-  const FACES = ["", "⚀", "⚁", "⚂", "⚃", "⚄", "⚅"];
   const CATS = [
     { key: "n1", name: "1の目", help: "1の目の合計" },
     { key: "n2", name: "2の目", help: "2の目の合計" },
@@ -172,10 +171,13 @@
     // サイコロ
     if (!v.over) {
       const tray = makeElement("div", "yt-tray");
+      // 新しくふったときだけ、ふったサイコロをころがす（キープを押して描き直したときは、ころがさない）
+      const fresh = isNewKey("yacht", v.rollNo) && v.rollNo > 0 && v.rolled.length > 0;
+      if (fresh) Sound.play("dice");
       v.dice.forEach(function (d, i) {
         const held = started && ui.hold[i];
-        const die = makeElement("button", "yt-die" + (held ? " yt-held" : "") + (v.rolled.indexOf(i) >= 0 ? " yt-rolled" : "") + (!started ? " yt-idle" : ""), FACES[d]);
-        die.style.setProperty("--spin", (i % 2 ? 1 : -1) * (360 + i * 60) + "deg");
+        const die = makeElement("button", "yt-die" + (held ? " yt-held" : "") + (!started ? " yt-idle" : ""));
+        die.appendChild(Dice3D.make(d, { roll: fresh && v.rolled.indexOf(i) >= 0, delay: i * 0.06, color: held ? "#fbefc4" : "" }));
         if (myTurn && started && v.rollsLeft > 0) {
           die.addEventListener("click", function () {
             ui.hold[i] = !ui.hold[i];

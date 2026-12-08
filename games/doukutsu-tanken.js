@@ -85,6 +85,7 @@
     const d2 = 1 + Math.floor(Math.random() * 3);
     const steps = Math.max(0, d1 + d2 - me.held.length);
     g.dice = [d1, d2, steps];
+    g.rollId = (g.rollId || 0) + 1; // 何回目にふったか（画面でころがす合図）
 
     const dir = me.back ? -1 : 1;
     let pos = me.pos;
@@ -329,6 +330,13 @@
       }
     }
     area.insertBefore(status, area.firstChild);
+    // 3Dサイコロ（1〜3 の目のサイコロ。新しくふったときだけころがる）
+    if (g.phase === "act" && g.dice) {
+      const dr = makeElement("div", "shima-dice");
+      dr.appendChild(Dice3D.row([g.dice[0], g.dice[1]], "doukutsu", g.rollId || 0, { size: "40px" }));
+      dr.appendChild(makeElement("span", "shima-dice-sum", "→ " + g.dice[2] + " マス"));
+      area.appendChild(dr);
+    }
     area.appendChild(buttons);
 
     const change = makeElement("div", "buttons");

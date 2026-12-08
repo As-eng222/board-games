@@ -71,6 +71,10 @@ const Sound = (function () {
     card: [[520, 0.04], [780, 0.04]],
     win: [[523, 0.12], [659, 0.12], [784, 0.12], [1047, 0.3]],
     lose: [[392, 0.15], [330, 0.15], [262, 0.3]],
+    dice: [[320, 0.03], [460, 0.03], [280, 0.03], [400, 0.03], [520, 0.03], [360, 0.05]],
+    hop: [[880, 0.035]],
+    capture: [[700, 0.07], [520, 0.07], [260, 0.2]],
+    goal: [[784, 0.08], [1047, 0.08], [1319, 0.15]],
   };
 
   function play(name) {
@@ -156,3 +160,77 @@ function cheerOnce(token, text, sad) {
     celebrate(text, sad);
   }, 0);
 }
+
+// ---------- 「新しく変わったか」を見る小さな部品 ----------
+// 描き直しは何回も起きるので、「さっきと同じ番号ならもう動かさない」を覚えておく。
+// isNewKey("ludo-die", 5) は、前に "ludo-die" で 5 を見ていなければ true（Python の dict に前の値を入れておくのと同じ）。
+const seenKeys = {};
+function isNewKey(id, key) {
+  if (seenKeys[id] === key) return false;
+  seenKeys[id] = key;
+  return true;
+}
+
+// ---------- ころがる3Dサイコロ ----------
+// CSS の 3D（transform の rotateX / rotateY）で、6つの面を立方体に組み立てる。
+// Dice3D.make(4, { roll: true }) で「4 の目で止まる、ころがるサイコロ」の部品を返す。
+// value が 0 のときは、ななめに見た「まだふっていない」サイコロになる。
+// 面の場所: 前=1 うしろ=6 右=2 左=5 上=3 下=4（向かい合う面をたすと 7）
+const Dice3D = (function () {
+  const PIPS = { 1: [4], 2: [2, 6], 3: [2, 4, 6], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+  const SIDES = [[1, "front"], [6, "back"], [2, "right"], [5, "left"], [3, "top"], [4, "bottom"]];
+  // その目を前に向けるための回しかた [X の角度, Y の角度]
+  const SHOW = { 0: [-30, 38], 1: [0, 0], 2: [0, -90], 3: [-90, 0], 4: [90, 0], 5: [0, 90], 6: [0, 180] };
+
+  function spin() {
+    // 360 の倍数だけ回すと、最後は同じ向きで止まる
+    return (Math.random() < 0.5 ? -1 : 1) * 360 * (1 + Math.floor(Math.random() * 2));
+  }
+
+  // opts: roll（ころがす）, delay（秒。何こかずらしてころがす）, size（"40px" など）, color（面の色）, pip（目の色）
+  function make(value, opts) {
+    opts = opts || {};
+    const wrap = makeElement("span", "d3" + (opts.roll ? " d3-roll" : "") + (value ? "" : " d3-idle"));
+    if (opts.size) wrap.style.setProperty("--ds", opts.size);
+    if (opts.color) wrap.style.setProperty("--dc", opts.color);
+    if (opts.pip) wrap.style.setProperty("--dp", opts.pip);
+    if (opts.delay) wrap.style.setProperty("--dd", opts.delay + "s");
+    const show = SHOW[value] || SHOW[0];
+    wrap.style.setProperty("--fx", show[0] + "deg");
+    wrap.style.setProperty("--fy", show[1] + "deg");
+    if (opts.roll) {
+      wrap.style.setProperty("--sx", spin() + "deg");
+      wrap.style.setProperty("--sy", spin() + "deg");
+      wrap.style.setProperty("--sz", Math.floor(Math.random() * 360 - 180) + "deg");
+      wrap.style.setProperty("--tx", Math.floor(Math.random() * 80 - 40) + "px");
+    }
+    const tilt = makeElement("span", "d3-tilt");
+    const cube = makeElement("span", "d3-cube");
+    SIDES.forEach(function (side) {
+      const face = makeElement("span", "d3-face d3-" + side[1]);
+      for (let i = 0; i < 9; i++) {
+        face.appendChild(makeElement("i", PIPS[side[0]].indexOf(i) >= 0 ? (side[0] === 1 ? "d3-pip d3-one" : "d3-pip") : ""));
+      }
+      cube.appendChild(face);
+    });
+    tilt.appendChild(cube);
+    wrap.appendChild(tilt);
+    if (value) wrap.setAttribute("aria-label", "サイコロ " + value);
+    return wrap;
+  }
+
+  // 何こかのサイコロを横にならべる。key が前と変わったときだけころがして、音も鳴らす。
+  // id はゲームごとの名前（"backgammon" など）。key は「何回目にふったか」の番号。
+  function row(values, id, key, opts) {
+    opts = opts || {};
+    const fresh = isNewKey(id, key) && !!key;
+    const box = makeElement("span", "d3-row");
+    values.forEach(function (v, i) {
+      box.appendChild(make(v, Object.assign({}, opts, { roll: fresh && !!v, delay: i * 0.08 })));
+    });
+    if (fresh) Sound.play("dice");
+    return box;
+  }
+
+  return { make: make, row: row };
+})();
