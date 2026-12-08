@@ -13,8 +13,8 @@
 
 (function () {
   const LENGTHS = {
+    normal: { start: 5, lose: 8 }, // 元の遊びのルール
     short: { start: 3, lose: 5 },
-    long: { start: 4, lose: 8 },
   };
   const COLORS = ["#e8505b", "#3b82f6", "#22a55a", "#f2a516"];
   const PAIRS = [
@@ -51,7 +51,7 @@
   }
 
   function setup(names, first, opts) {
-    const len = LENGTHS[opts.length] || LENGTHS.short;
+    const len = LENGTHS[opts.length] || LENGTHS.normal;
     const s = {
       names: names,
       loseAt: len.lose,
@@ -326,8 +326,8 @@
         key: "length",
         label: "長さ",
         choices: [
+          { label: "ふつう（5こから・8こで負け）", value: "normal" },
           { label: "みじかめ（3こから・5こで負け）", value: "short" },
-          { label: "ながめ（4こから・8こで負け）", value: "long" },
         ],
       },
     ],
@@ -337,7 +337,7 @@
       "<p><b>はじめに</b>: みんな1ぴきずつねこを見て、右どなりの人に回す（自動）。だから自分は2ひきのねこを知っとる。その2ひきは、あやしいねこではない。のこりの1ぴきは「おるすばん」で、だれも見られない。（3人のときは 2番ねこを使わない）</p>" +
       "<p><b>自分の番</b>: あやしいねこ3びきのうち2ひきをこっそり見て、犯人だと思うねこの下に肉球スタンプを1こ置く。前の人のスタンプの上に重ねてもいい。見たことを話すのは自由（うそもOK）。</p>" +
       "<p><b>答え合わせ</b>: 全員置いたら犯人を発表。当たったスタンプは持ち主にもどる。はずれたねこの下のスタンプは、<b>いちばん上に置いた人が全部引き取る</b>。</p>" +
-      "<p>スタンプは1人 3 こから（ながめは 4 こ）。<b>0 こ か 5 こ以上（ながめは 8 こ以上）</b>になった人の負け。</p>",
+      "<p>スタンプは1人 5 こから。<b>0 こ か 8 こ以上</b>になった人の負け（みじかめは 3 こから・5 こ以上で負け）。</p>",
     setup: setup,
     apply: apply,
     view: view,
