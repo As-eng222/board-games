@@ -4082,3 +4082,132 @@ button.dm-tile { cursor: pointer; }
 .play-nav [hidden] {
   display: none;
 }
+
+/* =========================================================
+   パソコンの横長の画面: スクロールしなくても全体が見えるように
+   ・上の見出しやボタンを小さく1行にまとめる
+   ・盤を左、状態やボタンや手札を右にならべる（2列）
+   ・盤の大きさは「画面の高さ − 上の部分」に合わせる（--fit）
+   ========================================================= */
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  :root {
+    --fit: calc(100vh - 160px); /* 盤に使える高さ（上の見出しと下のすきまの分を引く） */
+  }
+  header {
+    padding: 6px;
+  }
+  header h1 {
+    font-size: 1.2rem;
+  }
+  main {
+    padding-top: 8px;
+  }
+  /* 「一覧にもどる」「ひとつ前」・ゲーム名・遊び方を1行に */
+  #play:not([hidden]) {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    column-gap: 12px;
+  }
+  #play > .play-nav { grid-column: 1; }
+  #play > #game-title { grid-column: 2; margin: 0; font-size: 1.3rem; }
+  #play > #game-rules { grid-column: 3; justify-self: end; position: relative; }
+  #play > #game-area { grid-column: 1 / -1; margin-top: 6px; }
+  #game-rules .how-to-play { margin: 0; }
+  /* 遊び方は、開いたときだけ上にかぶせて出す（盤を下に押さない） */
+  #game-rules .how-to-play[open] > div {
+    position: absolute;
+    right: 0;
+    top: 100%;
+    z-index: 30;
+    width: min(520px, 80vw);
+    max-height: 70vh;
+    overflow: auto;
+    background: white;
+    padding: 4px 16px;
+    border-radius: 12px;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  }
+
+  /* 盤があるところは2列にする（:has = 「中に〇〇を持っている」えらびかた） */
+  #game-area:has(> :is(.board, .drop-board, .star-board, .kado-board, .shima-board, .rv-board, .ch-board, .sg-board)),
+  .tb-play:has(> :is(.sukima-board, .db-board, .gm-board, .mm-board, .uh-board, .ld-board, .bg-board, .yt-sheet)) {
+    display: grid;
+    grid-template-columns: auto minmax(280px, 400px);
+    justify-content: center;
+    align-items: start;
+    column-gap: 28px;
+    grid-auto-flow: row dense;
+  }
+  #game-area:has(> :is(.board, .drop-board, .star-board, .kado-board, .shima-board, .rv-board, .ch-board, .sg-board)) > *,
+  .tb-play:has(> :is(.sukima-board, .db-board, .gm-board, .mm-board, .uh-board, .ld-board, .bg-board, .yt-sheet)) > * {
+    grid-column: 2;
+  }
+  #game-area > :is(.board, .drop-board, .star-board, .kado-board, .shima-board, .rv-board, .ch-board, .sg-board),
+  .tb-play > :is(.sukima-board, .db-board, .gm-board, .mm-board, .uh-board, .ld-board, .bg-board) {
+    grid-column: 1;
+    grid-row: 1 / span 40;
+    margin: 0;
+  }
+  /* 右の列の文字やボタンは左よせで少しつめる */
+  #game-area:has(> :is(.board, .drop-board, .star-board, .kado-board, .shima-board, .rv-board, .ch-board, .sg-board)) > .buttons,
+  .tb-play:has(> :is(.sukima-board, .db-board, .gm-board, .mm-board, .uh-board, .ld-board, .bg-board)) > .buttons {
+    flex-wrap: wrap;
+    margin: 8px 0;
+  }
+
+  /* 盤の大きさ（正方形の盤は --fit、形のちがう盤はたて横の比で） */
+  .board,
+  .kado-board,
+  .rv-board,
+  .ch-board,
+  .db-board,
+  .gm-board,
+  .mm-board,
+  .ld-board,
+  .sukima-board {
+    width: min(var(--fit), calc(100vw - 520px));
+    max-width: none;
+    box-sizing: border-box;
+  }
+  /* table.js の盤は、下に「エラー表示」の行があるので少し小さく */
+  .tb-play > :is(.sukima-board, .db-board, .gm-board, .mm-board, .uh-board, .ld-board, .bg-board) {
+    --fit: calc(100vh - 185px);
+  }
+  .drop-board {
+    width: min(calc(var(--fit) * 1.15), calc(100vw - 520px));
+  }
+  .star-board {
+    width: min(calc(var(--fit) / 1.15), calc(100vw - 520px));
+  }
+  .sg-board {
+    width: min(calc(var(--fit) / 1.1), calc(100vw - 520px));
+  }
+  .shima-board {
+    width: min(calc(var(--fit) * 1.12), calc(100vw - 520px));
+  }
+  .uh-board {
+    width: min(calc(var(--fit) * 5 / 3), calc(100vw - 520px));
+    max-width: none;
+  }
+  .bg-board {
+    width: min(calc(100vw - 520px), 1000px);
+    max-width: none;
+    --bgs: min(calc((var(--fit) - 70px) / 11.5), calc(min(100vw - 520px, 1000px) / 16));
+  }
+  /* 将棋・チェスのコマの文字も盤に合わせる */
+  .sg-piece { font-size: calc(var(--fit) / 22); }
+  .ch-piece { font-size: calc(var(--fit) / 12); }
+  .sg-hand { flex-wrap: wrap; }
+
+  /* ヨット: サイコロとボタンを左、点数表を右に */
+  .tb-play:has(> .yt-sheet) > * { grid-column: 1; }
+  .tb-play:has(> .yt-sheet) > .yt-sheet { grid-column: 2; grid-row: 1 / span 40; }
+  .tb-play:has(> .yt-sheet) { grid-template-columns: minmax(360px, 520px) minmax(380px, 560px); }
+}
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  /* ヨットの点数表: 役の説明を名前の横にならべて、1行を低くする */
+  .yt-sheet { margin: 0; }
+  .yt-sheet .yt-help { display: inline; margin-left: 6px; }
+  .yt-pick { padding: 1px 0; }
+}

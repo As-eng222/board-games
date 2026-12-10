@@ -278,7 +278,7 @@
       status.textContent = "おしまい！ " + winners.join("・") + "の勝ち！";
       cheerOnce(state, status.textContent);
     } else {
-      status.textContent = NAMES[state.current] + "の番です" + (state.piece === null ? "（下からブロックを選んでね）" : "（盤に置いてね）");
+      status.textContent = NAMES[state.current] + "の番です" + (state.piece === null ? "（ブロックを選んでね）" : "（盤に置いてね）");
       status.classList.add(COLORS[state.current]);
     }
     area.appendChild(status);
