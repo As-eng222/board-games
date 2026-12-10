@@ -12,6 +12,7 @@ const backButton = document.getElementById("back-button");
 const roomBox = document.getElementById("room-box");
 const stepBackButton = document.getElementById("step-back-button");
 const gameRules = document.getElementById("game-rules");
+const gameWins = document.getElementById("game-wins");
 
 // 「ひとつ前にもどる」のための記録
 // current … 今遊んでいるゲーム、currentOptions … 開いたときの options
@@ -20,22 +21,143 @@ let current = null;
 let currentOptions = {};
 let stepClicks = 0;
 
+// 一覧のしぼりこみ（分類・人数・ことば）。ブラウザに覚えておくので、もどってきても同じまま
+const KINDS = ["すべて", "盤", "サイコロ", "カード", "パズル", "わいわい"];
+const PEOPLE = [
+  { label: "何人でも", n: 0 },
+  { label: "1人", n: 1 },
+  { label: "2人", n: 2 },
+  { label: "3人", n: 3 },
+  { label: "4人", n: 4 },
+  { label: "5人以上", n: 5 },
+];
+const listFilter = loadFilter();
+
+function loadFilter() {
+  try {
+    const f = JSON.parse(localStorage.getItem("bg-list-filter") || "{}");
+    return { kind: f.kind || "すべて", people: f.people || 0, text: "" };
+  } catch (e) {
+    return { kind: "すべて", people: 0, text: "" };
+  }
+}
+
+function saveFilter() {
+  try {
+    localStorage.setItem("bg-list-filter", JSON.stringify({ kind: listFilter.kind, people: listFilter.people }));
+  } catch (e) {
+    // 保存できないブラウザでも、遊ぶのはこまらない
+  }
+}
+
+// "2〜4" → { min: 2, max: 4 }、"3〜" → { min: 3, max: 99 }、2 → { min: 2, max: 2 }
+// Python なら re.match(r"(\d+)(〜(\d*))?", text) と同じ考え方
+function playerRange(players) {
+  const m = String(players).match(/(\d+)(〜(\d*))?/);
+  if (!m) return { min: 1, max: 99 };
+  const min = Number(m[1]);
+  const max = m[2] ? (m[3] ? Number(m[3]) : 99) : min;
+  return { min: min, max: max };
+}
+
+// このゲームが、今のしぼりこみに合うか
+function matchesFilter(game) {
+  if (listFilter.kind !== "すべて" && (game.kind || []).indexOf(listFilter.kind) < 0) return false;
+  if (listFilter.people) {
+    const r = playerRange(game.players);
+    const n = listFilter.people;
+    // 「5人以上」は、5人以上で遊べるゲーム
+    if (n === 5 ? r.max < 5 : n < r.min || n > r.max) return false;
+  }
+  const t = listFilter.text.trim();
+  if (t) {
+    const words = [game.name, game.origin || "", game.description].join(" ");
+    if (words.indexOf(t) < 0) return false;
+  }
+  return true;
+}
+
+// 分類・人数・さがすの欄を作る（一覧の上に1回だけ）
+function buildFilterBar() {
+  let bar = document.getElementById("list-filter");
+  if (bar) return bar;
+  bar = makeElement("div", "list-filter");
+  bar.id = "list-filter";
+  gameList.before(bar);
+  return bar;
+}
+
+function drawFilterBar() {
+  const bar = buildFilterBar();
+  bar.innerHTML = "";
+  const kinds = makeElement("div", "filter-row filter-kinds");
+  KINDS.forEach(function (k) {
+    const b = makeElement("button", "filter-tab" + (listFilter.kind === k ? " current" : ""), k);
+    b.addEventListener("click", function () {
+      listFilter.kind = k;
+      saveFilter();
+      showMenu();
+    });
+    kinds.appendChild(b);
+  });
+  bar.appendChild(kinds);
+
+  const people = makeElement("div", "filter-row filter-people");
+  people.appendChild(makeElement("span", "filter-label", "👥 人数"));
+  PEOPLE.forEach(function (p) {
+    const b = makeElement("button", "filter-chip" + (listFilter.people === p.n ? " current" : ""), p.label);
+    b.addEventListener("click", function () {
+      listFilter.people = p.n;
+      saveFilter();
+      showMenu();
+    });
+    people.appendChild(b);
+  });
+  bar.appendChild(people);
+
+  const search = makeElement("input", "filter-search");
+  search.type = "search";
+  search.placeholder = "🔍 ゲームの名前でさがす";
+  search.value = listFilter.text;
+  // 1文字打つごとに一覧だけ作り直す（欄は作り直さないので、打っている途中の文字は消えない）
+  search.addEventListener("input", function () {
+    listFilter.text = search.value;
+    drawCards();
+  });
+  bar.appendChild(search);
+}
+
 // 一覧を作る。
 // Python なら: for game in GAMES: ...
 function showMenu() {
+  drawFilterBar();
+  drawCards();
+  menu.hidden = false;
+  play.hidden = true;
+}
+
+function drawCards() {
   gameList.innerHTML = "";
 
   if (GAMES.length === 0) {
     gameList.appendChild(makeElement("li", "", "まだゲームが登録されていません"));
   }
 
-  for (const game of GAMES) {
+  const shown = GAMES.filter(matchesFilter);
+  if (GAMES.length && shown.length === 0) {
+    gameList.appendChild(makeElement("li", "filter-empty", "合うゲームがないよ。分類や人数を変えてみてね"));
+  }
+
+  for (const game of shown) {
     const item = makeElement("li", "game-card");
     item.appendChild(makeElement("h3", "", game.name));
     // origin … 元になった遊びの名前（あるゲームだけ）
     if (game.origin) item.appendChild(makeElement("p", "origin", "元になった遊び：" + game.origin));
     item.appendChild(makeElement("p", "", game.description));
-    item.appendChild(makeElement("p", "players", game.players + "人で遊ぶ"));
+    item.appendChild(makeElement("p", "players", String(game.players).replace("人", "") + "人で遊ぶ"));
+    // 勝った回数（common.js の Wins）。1回でも勝ちがあれば出す
+    const wins = Wins.summary(game.id);
+    if (wins) item.appendChild(makeElement("p", "card-wins", "🏆 " + wins));
 
     const button = makeElement("button", "big-button", "あそぶ");
     // ボタンが押されたら startGame(game) を呼ぶ。
@@ -47,10 +169,27 @@ function showMenu() {
 
     gameList.appendChild(item);
   }
-
-  menu.hidden = false;
-  play.hidden = true;
 }
+
+// 遊んでいるゲームの「これまでの勝ち」を、タイトルの下に出す
+function showWins() {
+  gameWins.innerHTML = "";
+  if (!current) return;
+  const list = Wins.list(current.id);
+  if (!list.length) return;
+  const text = list.map((x) => (x.name === "クリア" ? "クリア " + x.wins + "回" : x.name + " " + x.wins + "勝")).join("・");
+  gameWins.appendChild(makeElement("span", "", "🏆 これまで: " + text));
+  const clear = makeElement("button", "link-button", "記録を消す");
+  clear.addEventListener("click", function () {
+    askConfirm("「" + current.name + "」の勝った回数の記録を消す？\n消したらもとにもどせんよ", function () {
+      Wins.clear(current.id);
+    }, "消す");
+  });
+  gameWins.appendChild(clear);
+}
+Wins.watch(function (gameId) {
+  if (current && current.id === gameId) showWins();
+});
 
 // ゲームを始める。遊ぶ場所を空にして、そのゲームの start を呼ぶ。
 // options.sub … トランプのように、中でさらに遊びを選ぶゲームのとき、どれを開くか
@@ -61,6 +200,7 @@ function startGame(game, options) {
   // 子機は親機についていくだけなので、「ひとつ前」は出さない
   stepBackButton.hidden = Room.role === "client";
   showRules(game);
+  showWins();
   gameTitle.textContent = game.name;
   gameTitle.title = game.origin ? "元になった遊び：" + game.origin : "";
   gameArea.innerHTML = "";

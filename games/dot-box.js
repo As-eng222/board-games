@@ -244,6 +244,7 @@
     id: "dot-box",
     name: "ドット＆ボックス",
     players: "2〜4",
+    kind: ["盤"], // 一覧の分類（盤・サイコロ・カード・パズル・わいわい）
     description: "点と点を線でつないで、四角を囲んだら自分のもの。紙と鉛筆の昔遊び。CP とも遊べる",
     howToPlay: "",
     online: true,

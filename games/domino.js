@@ -387,6 +387,7 @@
     id: "domino",
     name: "ドミノ",
     players: "2〜4",
+    kind: ["カード"], // 一覧の分類（盤・サイコロ・カード・パズル・わいわい）
     description: "同じ目の牌をつなげて、先に手の牌をなくした人の勝ち。世界中で遊ばれとる牌の遊び。CP とも遊べる",
     howToPlay: "",
     online: true,

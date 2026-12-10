@@ -501,6 +501,7 @@
     id: "chess",
     name: "チェス",
     players: 2,
+    kind: ["盤"], // 一覧の分類（盤・サイコロ・カード・パズル・わいわい）
     description: "西洋の将棋。相手のキングを追いつめたら勝ち。CP とも遊べる",
     howToPlay: "",
     start: function (gameArea) {

@@ -356,6 +356,7 @@
     id: "doukutsu-tanken",
     name: "洞窟探検",
     players: "2〜6",
+    kind: ["わいわい"], // 一覧の分類（盤・サイコロ・カード・パズル・わいわい）
     origin: "海底探険",
     description: "みんなでランプの油を分け合って、宝を拾って入口まで帰る運だめし",
     howToPlay:

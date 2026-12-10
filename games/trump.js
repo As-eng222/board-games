@@ -249,6 +249,7 @@ const Cards = (function () {
     id: "trump",
     name: "トランプ",
     players: "1〜6",
+    kind: ["カード"], // 一覧の分類（盤・サイコロ・カード・パズル・わいわい）
     description: "神経衰弱・ババ抜き・七並べ・大富豪 など、いろんなトランプ遊び。CPU やオンラインでも遊べる",
     howToPlay: "",
     online: true, // みんなの部屋で、子機も一緒に開く

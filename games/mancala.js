@@ -230,6 +230,7 @@
     id: "mancala",
     name: "マンカラ",
     players: "2",
+    kind: ["盤"], // 一覧の分類（盤・サイコロ・カード・パズル・わいわい）
     description: "穴の石を1つずつまいていく、世界中で遊ばれている種まきゲーム。CP とも遊べる",
     howToPlay: "",
     online: true,

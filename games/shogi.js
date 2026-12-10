@@ -550,6 +550,7 @@
     id: "shogi",
     name: "将棋",
     players: 2,
+    kind: ["盤"], // 一覧の分類（盤・サイコロ・カード・パズル・わいわい）
     description: "日本の将棋。持ち駒を打てる・成れる。CP とも遊べる",
     howToPlay: "",
     start: function (gameArea) {

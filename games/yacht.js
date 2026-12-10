@@ -331,6 +331,7 @@
     id: "yacht",
     name: "ヨット",
     players: "1〜6",
+    kind: ["サイコロ"], // 一覧の分類（盤・サイコロ・カード・パズル・わいわい）
     description: "サイコロ5個を3回までふって役をつくる。点数表をうめて合計点で勝負。CP とも遊べる",
     howToPlay: "",
     online: true,

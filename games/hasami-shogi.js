@@ -312,6 +312,7 @@
     id: "hasami-shogi",
     name: "はさみ将棋",
     players: "2",
+    kind: ["盤"], // 一覧の分類（盤・サイコロ・カード・パズル・わいわい）
     description: "将棋の盤と歩だけで遊ぶ。たて・よこにまっすぐ動いて、相手のコマをはさんで取る。CP とも遊べる",
     howToPlay: "",
     online: true,

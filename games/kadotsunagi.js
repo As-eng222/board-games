@@ -219,9 +219,14 @@
       if (v !== null) cell.classList.add(COLORS[v]);
       if (state.lastPlaced.includes(k)) cell.classList.add("last");
       if (preview.has(k)) cell.classList.add(valid ? "preview-ok" : "preview-ng", "p-" + COLORS[state.current]);
-      if (!state.placedAny[state.current] && r === state.corners[state.current][0] && c === state.corners[state.current][1]) {
-        cell.classList.add("start-" + COLORS[state.current]);
-      }
+      // まだ置いていない人の「はじめの角」に、その人の色の ○ を出す（今の番の人の角は光らせる）
+      state.corners.forEach(function (corner, p) {
+        if (p >= state.corners.length || state.placedAny[p] || v !== null) return;
+        if (r === corner[0] && c === corner[1]) {
+          cell.classList.add("corner-mark", "cm-" + COLORS[p]);
+          if (p === state.current) cell.classList.add("start-" + COLORS[p]);
+        }
+      });
     });
   }
 
@@ -398,6 +403,7 @@
     id: "kadotsunagi",
     name: "かどつなぎ",
     players: "2〜4",
+    kind: ["盤", "パズル"], // 一覧の分類（盤・サイコロ・カード・パズル・わいわい）
     origin: "ブロックス",
     description: "ブロックを角だけでつなげて広げる陣取り。たくさん置けた人の勝ち",
     howToPlay:

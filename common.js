@@ -137,6 +137,13 @@ function celebrate(text, sad) {
     layer.appendChild(piece);
   }
   layer.appendChild(makeElement("div", "celebrate-text", text));
+  // 勝った人を記録する（今遊んでいるゲームの id で）
+  const area = document.getElementById("game-area");
+  if (area && area.dataset.game && typeof Wins !== "undefined") {
+    // 「はなこ・たろう の勝ち」のように何人かいたら、1人ずつ数える
+    const who = Wins.nameFromText(text);
+    if (who) who.split("・").forEach((n) => Wins.add(area.dataset.game, n));
+  }
   layer.addEventListener("click", function () {
     layer.remove();
   });
@@ -301,3 +308,72 @@ function fadeOutIn(cell, className, text, delayMs) {
     ghost.remove();
   }, (delayMs || 0) + 700);
 }
+
+// ---------- 勝った回数の記録 ----------
+// ブラウザの localStorage（ブラウザの中の小さな保存場所。閉じても消えない）に、
+// { ゲームのid: { 名前: 勝った回数 } } の形で覚えておく。Python なら dict を JSON にして保存するのと同じ。
+// celebrate（紙ふぶき）が出るときの「〇〇 の勝ち！」の文字から、勝った人の名前を取り出して数える。
+const Wins = (function () {
+  const KEY = "bg-wins";
+  function load() {
+    try {
+      return JSON.parse(localStorage.getItem(KEY) || "{}");
+    } catch (e) {
+      return {};
+    }
+  }
+  function save(all) {
+    try {
+      localStorage.setItem(KEY, JSON.stringify(all));
+    } catch (e) {
+      // 保存できないブラウザでも、遊ぶのはこまらない
+    }
+  }
+  function add(gameId, name) {
+    if (!gameId || !name) return;
+    const all = load();
+    all[gameId] = all[gameId] || {};
+    all[gameId][name] = (all[gameId][name] || 0) + 1;
+    save(all);
+    if (typeof onChange === "function") onChange(gameId);
+  }
+  // 「🎉 はなこ の勝ち！」→「はなこ」。「クリア」は1人用のゲーム
+  function nameFromText(text) {
+    if (/クリア/.test(text)) return "クリア";
+    const m = String(text).match(/([^\s🎉！!：:「」（）()、。]+?)\s*(?:（[^）]*）)?\s*(?:さん)?\s*(?:が|の)(?:勝ち|優勝)/);
+    return m ? m[1] : null;
+  }
+  function list(gameId) {
+    const one = load()[gameId] || {};
+    return Object.keys(one)
+      .map((n) => ({ name: n, wins: one[n] }))
+      .sort((a, b) => b.wins - a.wins);
+  }
+  // 一覧のカードに出す短い文:「はなこ 3勝・CPくま 2勝」（多い順に3人まで）
+  function summary(gameId) {
+    const l = list(gameId);
+    if (!l.length) return "";
+    return l
+      .slice(0, 3)
+      .map((x) => (x.name === "クリア" ? "クリア " + x.wins + "回" : x.name + " " + x.wins + "勝"))
+      .join("・") + (l.length > 3 ? " ほか" : "");
+  }
+  function clear(gameId) {
+    const all = load();
+    delete all[gameId];
+    save(all);
+    if (typeof onChange === "function") onChange(gameId);
+  }
+  let onChange = null;
+  return {
+    add: add,
+    nameFromText: nameFromText,
+    list: list,
+    summary: summary,
+    clear: clear,
+    // app.js が「記録が変わったら表示を作り直す」関数をここに入れる
+    watch: function (fn) {
+      onChange = fn;
+    },
+  };
+})();

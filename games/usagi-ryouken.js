@@ -272,6 +272,7 @@
     id: "usagi-ryouken",
     name: "ウサギと猟犬",
     players: "2",
+    kind: ["盤"], // 一覧の分類（盤・サイコロ・カード・パズル・わいわい）
     description: "3びきの猟犬でウサギを追いつめるか、ウサギがにげきるか。フランスの昔遊び。CP とも遊べる",
     howToPlay: "",
     online: true,

@@ -601,6 +601,7 @@
     id: "hanafuda-koikoi",
     name: "花札こいこい",
     players: "2",
+    kind: ["カード"], // 一覧の分類（盤・サイコロ・カード・パズル・わいわい）
     description: "同じ月の花札を合わせて取って、役をつくる。あがるか、こいこいで欲ばるか！CP とも遊べる",
     howToPlay: "",
     online: true,

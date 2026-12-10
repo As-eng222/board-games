@@ -217,6 +217,7 @@
     id: "gomoku",
     name: "五目並べ",
     players: "2",
+    kind: ["盤"], // 一覧の分類（盤・サイコロ・カード・パズル・わいわい）
     description: "たて・よこ・ななめに5つ並べたら勝ち。昔からある石ならべ。CP とも遊べる",
     howToPlay: "",
     online: true,

@@ -762,6 +762,7 @@
     id: "kabuse-sanmoku",
     name: "かぶせ三目",
     players: 2,
+    kind: ["盤"], // 一覧の分類（盤・サイコロ・カード・パズル・わいわい）
     origin: "ゴブレットゴブラーズ",
     description: "大きいコマで小さいコマをかぶせられる三目並べ。CP とも遊べる",
     howToPlay: HOW_TO_PLAY,

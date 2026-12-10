@@ -4111,7 +4111,20 @@ button.dm-tile { cursor: pointer; }
   }
   #play > .play-nav { grid-column: 1; }
   #play > #game-title { grid-column: 2; margin: 0; font-size: 1.3rem; }
-  #play > #game-rules { grid-column: 3; justify-self: end; position: relative; }
+  #play > #game-rules { grid-column: 3; grid-row: 1; justify-self: end; position: relative; }
+  /* これまでの勝ちは、遊び方ボタンの左に小さく（盤を下に押さないように） */
+  #play > #game-wins {
+    grid-column: 3;
+    grid-row: 1;
+    justify-self: start;
+    margin: 0;
+    font-size: 0.8rem;
+    max-width: calc(100% - 130px);
+    flex-wrap: nowrap;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+  #play > #game-wins > span { overflow: hidden; text-overflow: ellipsis; }
   #play > #game-area { grid-column: 1 / -1; margin-top: 6px; }
   #game-rules .how-to-play { margin: 0; }
   /* 遊び方は、開いたときだけ上にかぶせて出す（盤を下に押さない） */
@@ -4549,3 +4562,137 @@ button.dm-tile { cursor: pointer; }
 .ks-dir + .small-button,
 .ks-dir ~ .small-button,
 .ks-dir { white-space: nowrap; }
+
+/* ---------- 一覧のしぼりこみ（分類・人数・さがす） ---------- */
+.list-filter {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0 0 12px;
+}
+.filter-row {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto; /* スマホではよこにスクロール */
+  padding-bottom: 2px;
+  align-items: center;
+}
+.filter-tab,
+.filter-chip {
+  flex: none;
+  border: 1px solid #d9c9a8;
+  background: white;
+  color: #5a4630;
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 0.95rem;
+  cursor: pointer;
+}
+.filter-tab { font-weight: bold; padding: 8px 16px; }
+.filter-chip { font-size: 0.85rem; padding: 4px 12px; }
+.filter-tab.current,
+.filter-chip.current {
+  background: #5a3e2b;
+  border-color: #5a3e2b;
+  color: white;
+}
+.filter-label { flex: none; font-size: 0.85rem; color: #777; }
+.filter-search {
+  font: inherit;
+  padding: 8px 12px;
+  border: 1px solid #d9c9a8;
+  border-radius: 10px;
+  max-width: 360px;
+}
+.filter-empty {
+  grid-column: 1 / -1;
+  color: #777;
+  text-align: center;
+  padding: 20px;
+}
+.card-wins {
+  font-size: 0.85rem;
+  color: #8a6d2a;
+  margin: 0 0 6px;
+}
+
+/* ---------- 遊んでいるゲームの「これまでの勝ち」 ---------- */
+.game-wins {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.9rem;
+  color: #8a6d2a;
+  margin: -6px 0 6px;
+}
+.game-wins:empty { display: none; }
+.link-button {
+  border: none;
+  background: none;
+  color: #999;
+  text-decoration: underline;
+  font-size: 0.8rem;
+  cursor: pointer;
+  padding: 0;
+}
+
+/* 囲碁: 死に石（✕ をつけて、うすく） */
+.go-dead { opacity: 0.45; }
+.go-x {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #d9343f;
+  font-weight: bold;
+  font-size: min(5vw, 3vh);
+  pointer-events: none;
+}
+.gm-cell .go-dead ~ .go-terr { position: absolute; z-index: 3; }
+.go-markable { cursor: pointer; }
+.go-count { font-weight: bold; }
+
+/* 海戦ゲーム: スマホでは船のリストを小さくまとめて、海を上に */
+@media (max-width: 899px) {
+  .ks-ship-list { gap: 4px; flex-wrap: wrap; }
+  .ks-ship-item { padding: 2px 6px; font-size: 0.78rem; gap: 4px; }
+  .ks-ship-pic i { width: 9px; height: 9px; }
+  .ks-ship-name { white-space: nowrap; }
+  .ks-place-help { font-size: 0.82rem; padding: 4px 8px; }
+}
+
+/* かどつなぎ: それぞれの人のはじめの角に、その人の色の ○ */
+.kado-cell.corner-mark { position: relative; }
+.kado-cell.corner-mark::after {
+  content: "";
+  position: absolute;
+  inset: 18%;
+  border-radius: 50%;
+  border: 2px solid var(--cm);
+}
+.kado-cell.cm-red { --cm: var(--red); }
+.kado-cell.cm-blue { --cm: var(--blue); }
+.kado-cell.cm-green { --cm: var(--green); }
+.kado-cell.cm-purple { --cm: var(--purple); }
+.kado-cell[class*="start-"] { animation: kado-pulse 1.2s ease-in-out infinite alternate; }
+@keyframes kado-pulse { to { background: #fff1b8; } }
+
+/* ウサギと猟犬: 白いウサギが白い丸にとけこまんように、コマに色をつける */
+.uh-piece {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5em;
+  height: 1.5em;
+  border: 3px solid white;
+  background-image: var(--gloss);
+}
+.uh-hare { background-color: #f4a6b8; }
+.uh-hound { background-color: #f6d27a; }
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  .uh-piece { font-size: calc(var(--fit) / 16); }
+}

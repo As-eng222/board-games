@@ -205,6 +205,7 @@
     id: "hit-blow",
     name: "ヒット＆ブロー",
     players: "1〜4",
+    kind: ["パズル"], // 一覧の分類（盤・サイコロ・カード・パズル・わいわい）
     description: "かくれた4つの色の並びを、ヒントをたよりに当てる推理ゲーム。CP とも遊べる",
     howToPlay: "",
     online: true,
