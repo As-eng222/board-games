@@ -4498,3 +4498,54 @@ button.dm-tile { cursor: pointer; }
   .ck-crown { font-size: calc(var(--fit) / 22); }
   .sh-num { font-size: calc(var(--fit) / 60); }
 }
+
+/* ---- 海戦ゲーム: 船を置く画面（大きく・分かりやすく） ---- */
+.ks-placing { width: min(100%, 64vh); }
+.ks-placing .ks-cell { border-radius: 4px; }
+.ks-placing .ks-ship {
+  background: linear-gradient(160deg, #e3e7ec, #9aa3ad);
+  box-shadow: inset 0 0 0 2px rgba(40, 50, 60, 0.45);
+}
+.ks-ship-no { font-weight: bold; font-size: min(4vw, 1rem); color: #3a4550; }
+.ks-preview,
+.ks-placing .ks-preview {
+  background: #ffd640;
+  box-shadow: inset 0 0 0 2px #e0a400;
+}
+.ks-ship-list {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 6px 0;
+}
+.ks-ship-item {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  background: #eef3f7;
+  font-size: 0.95rem;
+}
+.ks-ship-pic { display: inline-flex; gap: 2px; }
+.ks-ship-pic i { width: 14px; height: 14px; border-radius: 3px; background: #8e959d; }
+.ks-next { background: #fff4c2; outline: 3px solid #f2b705; font-weight: bold; }
+.ks-next .ks-ship-pic i { background: #e0a400; }
+.ks-done { opacity: 0.55; }
+.ks-place-help {
+  margin: 4px 0;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: #fff8e1;
+  font-size: 0.95rem;
+  text-align: center;
+}
+.ks-dir { font-size: 1rem; }
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  .tb-play > .ks-placing { width: min(calc(100vh - 200px), calc(100vw - 520px)); }
+  .tb-play > .ks-ship-list { justify-content: flex-start; }
+}
+.ks-dir + .small-button,
+.ks-dir ~ .small-button,
+.ks-dir { white-space: nowrap; }

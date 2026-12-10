@@ -213,8 +213,30 @@
       return;
     }
     const nextLen = v.fleet[ui.layout.length];
-    box.appendChild(makeElement("p", "status", nextLen ? v.names[me] + "：" + SHIP_NAMES[nextLen] + "（" + nextLen + "マス）を置く場所を押してね" : v.names[me] + "：これでよければ「決定」"));
-    box.appendChild(makeElement("p", "tb-label", "相手には見えんよ。押したマスから" + (ui.dir === "h" ? "右へよこ" : "下へたて") + "にならぶ"));
+    // タッチの画面（マウスがない）は「1回目で場所を見せる → もう1回押して置く」
+    const touch = window.matchMedia && window.matchMedia("(hover: none)").matches;
+    box.appendChild(makeElement("p", "status", nextLen ? v.names[me] + "：船を置こう（" + (ui.layout.length + 1) + " / " + v.fleet.length + "そう目）" : v.names[me] + "：全部置けたよ！これでよければ「決定」"));
+
+    // 置く船のリスト（置いた船は ✓、今置く船は光る）
+    const list = makeElement("div", "ks-ship-list");
+    v.fleet.forEach(function (len, k) {
+      const item = makeElement("div", "ks-ship-item" + (k < ui.layout.length ? " ks-done" : k === ui.layout.length ? " ks-next" : ""));
+      const pic = makeElement("span", "ks-ship-pic");
+      for (let j = 0; j < len; j++) pic.appendChild(makeElement("i"));
+      item.appendChild(pic);
+      item.appendChild(makeElement("span", "ks-ship-name", (k < ui.layout.length ? "✓ " : "") + SHIP_NAMES[len] + "（" + len + "マス）"));
+      list.appendChild(item);
+    });
+    box.appendChild(list);
+    if (nextLen) {
+      box.appendChild(
+        makeElement(
+          "p",
+          "ks-place-help",
+          "👆 " + (touch ? "マスを押すと置く場所が黄色で出るよ。よければもう1回押してね" : "マスを押すと置けるよ（黄色が置く場所）") + "。押したマスから" + (ui.dir === "h" ? "右へよこ" : "下へたて") + "にならぶよ。相手には見えんよ"
+        )
+      );
+    }
 
     const used = {};
     ui.layout.forEach((cells) => cells.forEach((i) => (used[i] = true)));
@@ -236,33 +258,65 @@
       ctx.box.innerHTML = "";
       render(v, ctx);
     };
+    if (ui.pending && !(nextLen && ui.pending.length === nextLen && ui.pending.every((i) => !used[i]))) ui.pending = null;
+    const cellEls = [];
+    function preview(cells) {
+      cellEls.forEach((el) => el.classList.remove("ks-preview"));
+      (cells || []).forEach((i) => cellEls[i].classList.add("ks-preview"));
+    }
+    const place = function (cells) {
+      ui.layout.push(cells);
+      ui.pending = null;
+      Sound.play("move");
+      redraw();
+    };
     box.appendChild(grid(v, "ks-mine ks-placing", function (i, cell) {
-      if (set[i]) cell.classList.add("ks-ship");
+      cellEls[i] = cell;
+      if (set[i]) {
+        cell.classList.add("ks-ship");
+        cell.appendChild(makeElement("span", "ks-ship-no", String(set[i].k + 1)));
+      }
+      if (ui.pending && ui.pending.indexOf(i) >= 0) cell.classList.add("ks-preview");
       const cells = nextLen ? cellsFrom(i) : null;
       if (cells) {
         cell.classList.add("ks-can");
+        cell.addEventListener("mouseenter", () => !touch && preview(cells));
+        cell.addEventListener("mouseleave", () => !touch && preview(null));
         cell.addEventListener("click", function () {
-          ui.layout.push(cells);
-          Sound.play("move");
-          redraw();
+          if (!touch || (ui.pending && ui.pending[0] === cells[0])) place(cells);
+          else {
+            ui.pending = cells;
+            redraw();
+          }
         });
       } else cell.disabled = true;
     }));
     const row = makeElement("div", "buttons");
-    const turn = makeElement("button", "small-button", ui.dir === "h" ? "↔ よこ（押すとたて）" : "↕ たて（押すとよこ）");
+    if (ui.pending) {
+      const here = makeElement("button", "big-button", "✅ ここに置く");
+      here.addEventListener("click", () => place(ui.pending));
+      const r0 = makeElement("div", "buttons");
+      r0.appendChild(here);
+      box.appendChild(r0);
+    }
+    const turn = makeElement("button", "big-button ks-dir", ui.dir === "h" ? "↔ よこ向き" : "↕ たて向き");
+    turn.disabled = !nextLen;
     turn.addEventListener("click", function () {
       ui.dir = ui.dir === "h" ? "v" : "h";
+      ui.pending = null;
       redraw();
     });
     const undo = makeElement("button", "small-button", "1つもどす");
     undo.disabled = ui.layout.length === 0;
     undo.addEventListener("click", function () {
       ui.layout.pop();
+      ui.pending = null;
       redraw();
     });
     const auto = makeElement("button", "small-button", "🎲 おまかせ");
     auto.addEventListener("click", function () {
       ui.layout = randomLayout(v.N, v.fleet);
+      ui.pending = null;
       redraw();
     });
     row.appendChild(turn);
