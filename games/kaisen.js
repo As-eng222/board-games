@@ -404,8 +404,14 @@
 
   // ---------- CPU ----------
 
-  function cpuMove(s, seat) {
+  // level: easy は当たってもとなりをねらわないことがある、hard はしずんだ船のまわりや、船が入らんすき間はうたない
+  function cpuMove(s, seat, level) {
     if (s.phase === "place") return { type: "place", layout: randomLayout(s.N, s.fleet) };
+    if (level === "easy" && Math.random() < 0.5) {
+      const free0 = [];
+      s.shots[seat].forEach((x, i) => x === 0 && free0.push(i));
+      return { type: "shoot", i: free0[Math.floor(Math.random() * free0.length)] };
+    }
     const n = s.N;
     const b = s.shots[seat];
     const free = (r, c) => r >= 0 && c >= 0 && r < n && c < n && b[r * n + c] === 0;
@@ -429,6 +435,36 @@
         return { type: "shoot", i: best[Math.floor(Math.random() * best.length)].i };
       }
     }
+    // つよい: のこっている船が置ける形の数をマスごとに数えて、いちばん多いマスをうつ
+    if (level === "hard") {
+      const left = s.fleet.slice();
+      s.ships[1 - seat].forEach(function (sh) {
+        if (sh.hits === sh.cells.length) left.splice(left.indexOf(sh.cells.length), 1);
+      });
+      const heat = new Array(n * n).fill(0);
+      for (const len of left) {
+        for (let r = 0; r < n; r++) {
+          for (let c = 0; c < n; c++) {
+            for (const h of [true, false]) {
+              const cells = [];
+              for (let k = 0; k < len; k++) cells.push(h ? (c + k < n ? r * n + c + k : -1) : r + k < n ? (r + k) * n + c : -1);
+              if (cells.some((i) => i < 0 || b[i] !== 0)) continue;
+              cells.forEach((i) => heat[i]++);
+            }
+          }
+        }
+      }
+      let top = -1;
+      let pickH = [];
+      heat.forEach(function (h, i) {
+        if (b[i] !== 0) return;
+        if (h > top) {
+          top = h;
+          pickH = [i];
+        } else if (h === top) pickH.push(i);
+      });
+      if (pickH.length) return { type: "shoot", i: pickH[Math.floor(Math.random() * pickH.length)] };
+    }
     // さがすときは、市松もよう（1マスおき）にうつ
     const list = [];
     for (let i = 0; i < n * n; i++) if (b[i] === 0 && (Math.floor(i / n) + (i % n)) % 2 === 0) list.push(i);
@@ -442,6 +478,7 @@
     max: 2,
     hidden: true,
     cpu: true,
+    cpuLevels: true, // CPU の強さを選べる
     cpuDelay: 900,
     options: [
       {

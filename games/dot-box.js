@@ -189,9 +189,11 @@
     return taken;
   }
 
-  function cpuMove(s) {
+  // level: easy はときどき見のがす・うっかり相手にわたす。normal と hard は同じ
+  function cpuMove(s, seat, level) {
     const moves = allMoves(s);
     const pick = (list) => list[Math.floor(Math.random() * list.length)];
+    if (level === "easy" && Math.random() < 0.4) return Object.assign({ type: "line" }, pick(moves));
     // 1. 取れる四角があれば取る
     const take = moves.filter((m) => boxesOf(s, m.d, m.r, m.c).some((b) => sides(s, b[0], b[1]) === 3));
     if (take.length) return Object.assign({ type: "line" }, pick(take));
@@ -217,6 +219,7 @@
     max: 4,
     hidden: false,
     cpu: true,
+    cpuLevels: true, // CPU の強さを選べる
     cpuDelay: 700,
     options: [
       {

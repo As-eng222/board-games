@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="wood" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8a5a32"/><stop offset="1" stop-color="#5a3416"/>
+    </linearGradient>
+    <linearGradient id="board" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f3d79c"/><stop offset="1" stop-color="#d9ad62"/>
+    </linearGradient>
+    <radialGradient id="red" cx="0.35" cy="0.3" r="0.75"><stop offset="0" stop-color="#ff8a8f"/><stop offset="0.6" stop-color="#d9343f"/><stop offset="1" stop-color="#9b1c25"/></radialGradient>
+    <radialGradient id="blue" cx="0.35" cy="0.3" r="0.75"><stop offset="0" stop-color="#8fc0ff"/><stop offset="0.6" stop-color="#3b82f6"/><stop offset="1" stop-color="#1d4fa8"/></radialGradient>
+    <radialGradient id="black" cx="0.35" cy="0.3" r="0.75"><stop offset="0" stop-color="#777"/><stop offset="0.6" stop-color="#222"/><stop offset="1" stop-color="#000"/></radialGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#wood)"/>
+  <rect x="56" y="56" width="400" height="400" rx="36" fill="url(#board)"/>
+  <g stroke="#8a6a3a" stroke-width="6" opacity="0.55">
+    <line x1="56" y1="189" x2="456" y2="189"/><line x1="56" y1="322" x2="456" y2="322"/>
+    <line x1="189" y1="56" x2="189" y2="456"/><line x1="322" y1="56" x2="322" y2="456"/>
+  </g>
+  <circle cx="122" cy="122" r="48" fill="url(#red)"/>
+  <circle cx="256" cy="256" r="48" fill="url(#blue)"/>
+  <circle cx="122" cy="389" r="48" fill="url(#black)"/>
+  <g transform="translate(330 330) rotate(-12)">
+    <rect x="-8" y="-8" width="116" height="116" rx="22" fill="#fff" stroke="#c9b48a" stroke-width="4"/>
+    <circle cx="26" cy="26" r="11" fill="#d9343f"/><circle cx="50" cy="50" r="11" fill="#333"/><circle cx="74" cy="74" r="11" fill="#333"/>
+  </g>
+</svg>

@@ -175,6 +175,8 @@ function drawCards() {
 function showWins() {
   gameWins.innerHTML = "";
   if (!current) return;
+  // 色で呼ぶゲームは、色ごとに名前をつけられる（勝った回数も名前で数える）
+  if (current.sides) gameWins.appendChild(sideNamesBox(current));
   const list = Wins.list(current.id);
   if (!list.length) return;
   const text = list.map((x) => (x.name === "クリア" ? "クリア " + x.wins + "回" : x.name + " " + x.wins + "勝")).join("・");
@@ -187,6 +189,33 @@ function showWins() {
   });
   gameWins.appendChild(clear);
 }
+// 「👤 名前」: 色ごとに名前を入れる小さな欄（開いたときだけ出る）
+function sideNamesBox(game) {
+  const box = makeElement("details", "side-names");
+  const filled = game.sides.map((side) => PlayerNames.get(game.id, side)).filter(Boolean);
+  box.appendChild(makeElement("summary", "", "👤 " + (filled.length ? filled.join("・") : "名前をつける")));
+  const inner = makeElement("div", "side-names-inner");
+  game.sides.forEach(function (side) {
+    const label = makeElement("label", "side-name");
+    label.appendChild(makeElement("span", "", side));
+    const input = makeElement("input");
+    input.value = PlayerNames.get(game.id, side);
+    input.placeholder = "なまえ";
+    input.maxLength = 10;
+    input.addEventListener("change", function () {
+      PlayerNames.set(game.id, side, input.value);
+      // まだ最初の画面なら、作り直して名前をすぐ出す。遊んでいる途中なら、次の手から出る
+      if (stepClicks === 0) startGame(current, currentOptions);
+      else showWins();
+    });
+    label.appendChild(input);
+    inner.appendChild(label);
+  });
+  inner.appendChild(makeElement("p", "mode-note", "名前を入れると「はなこ（黒）の勝ち！」と出て、勝った回数も名前で数えるよ"));
+  box.appendChild(inner);
+  return box;
+}
+
 Wins.watch(function (gameId) {
   if (current && current.id === gameId) showWins();
 });
@@ -377,3 +406,14 @@ soundButton.addEventListener("click", function () {
   soundButton.textContent = Sound.toggle() ? "🔇" : "🔊";
 });
 document.querySelector("header").appendChild(soundButton);
+
+// ---------- ホーム画面に置けるアプリ（PWA） ----------
+// sw.js を登録すると、電波がないところでも開けるようになる。
+// file:// で直接開いたときは使えないので、http / https のときだけ登録する。
+if ("serviceWorker" in navigator && location.protocol.indexOf("http") === 0) {
+  window.addEventListener("load", function () {
+    navigator.serviceWorker.register("sw.js").catch(function (e) {
+      console.warn("サービスワーカーを登録できんかった", e);
+    });
+  });
+}

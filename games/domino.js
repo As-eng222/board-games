@@ -324,11 +324,17 @@
 
   // ---------- CPU ----------
 
-  function cpuMove(s, seat) {
+  function cpuMove(s, seat, level) {
     if (s.phase === "result") return { type: "next" };
     const p = seat;
     const list = playable(s, p);
     if (!list.length) return s.bone.length ? { type: "draw" } : { type: "pass" };
+    // やさしい: 出せる牌から、てきとうに選ぶ
+    if (level === "easy") {
+      const id = list[Math.floor(Math.random() * list.length)];
+      const sd = sides(s, id);
+      return { type: "play", id: id, side: sd[Math.floor(Math.random() * sd.length)] };
+    }
     // 大きい目から出す。のこった手の目とつながるはしを作れるとよい
     let best = null;
     let bestScore = -Infinity;
@@ -356,6 +362,7 @@
     max: 4,
     hidden: true,
     cpu: true,
+    cpuLevels: true, // CPU の強さを選べる
     cpuDelay: 900,
     options: [
       {

@@ -23,7 +23,8 @@
 //   render(view, ctx)         ctx.box に画面を描く。ctx = { box, seat, act, local, humans, ui }
 //                               act(action) を呼ぶと、その人の操作として送られる
 //                               ui はゲームが自由に使える入れ物（選んだカードなど）
-//   cpuMove(state, seat)      CPU の手を返す
+//   cpuMove(state, seat, level) CPU の手を返す（level は "easy" / "normal" / "hard"）
+//   cpuLevels                 true なら、はじめる前に「CPU の強さ」を選べる
 //   cpuDelay                  CPU が考える時間（ミリ秒）。関数にもできて、null を返すと人が進めるまで待つ
 //   publicPhase(state)        true の間は、交代画面を出さずにテーブルの画面をみんなで見る（なくてもよい）
 //
@@ -58,6 +59,27 @@ const Table = (function () {
     }
   }
 
+  // CPU の強さ（やさしい / ふつう / つよい）。ブラウザに覚えておいて、どのゲームでも同じにする
+  const LEVELS = [
+    { key: "easy", label: "やさしい" },
+    { key: "normal", label: "ふつう" },
+    { key: "hard", label: "つよい" },
+  ];
+  function loadLevel() {
+    try {
+      return localStorage.getItem("bg-cpu-level") || "normal";
+    } catch (e) {
+      return "normal";
+    }
+  }
+  function saveLevel(level) {
+    try {
+      localStorage.setItem("bg-cpu-level", level);
+    } catch (e) {
+      /* 保存できなくても遊べる */
+    }
+  }
+
   // box: 描く場所、def: ゲームのルール、isAlive(): まだこの画面か（一覧にもどったら false）
   function start(box, def, isAlive) {
     let screen = "setup"; // setup / picking / play / host-lobby / join / client-wait
@@ -73,6 +95,7 @@ const Table = (function () {
     let cpuTimer = null;
     let net = { role: "local" };
     let fresh = false; // 状態が変わったばかり（次に描くとき、カードや文字を動かす）
+    let level = loadLevel(); // CPU の強さ
     let cheered = false; // 終わったときのお祝いをもう出したか
 
     // この端末で遊ぶときの人数と CPU の設定
@@ -179,11 +202,28 @@ const Table = (function () {
           return seats[i] && seats[i].cpu;
         });
         if (now.length === 0) return;
-        const action = def.cpuMove(state, now[0]);
+        // 強さは3つめの引数でわたす（強さを分けていないゲームは、受け取らずにいつもの手を返す）
+        const action = def.cpuMove(state, now[0], def.cpuLevels ? level : "normal");
         const err = action ? def.apply(state, action, now[0]) : "CPU の手がない";
         if (err) console.warn("CPU:", err, action);
         changed();
       }, delay);
+    }
+
+    // 「CPU の強さ」のボタンの行（CPU が強さを分けているゲームで、CPU がいるときだけ）
+    function levelRow() {
+      const row = el("div", "buttons tb-level");
+      row.appendChild(el("span", "tb-label", "CPU の強さ"));
+      LEVELS.forEach(function (l) {
+        row.appendChild(
+          button("small-button" + (level === l.key ? " current" : ""), l.label, function () {
+            level = l.key;
+            saveLevel(level);
+            render();
+          })
+        );
+      });
+      return row;
     }
 
     // 人が何かをした（この端末か親機）
@@ -426,6 +466,7 @@ const Table = (function () {
         list.appendChild(line);
       }
       box.appendChild(list);
+      if (def.cpuLevels && local.cpu.slice(0, local.count).some(Boolean)) box.appendChild(levelRow());
       box.appendChild(errorLine());
       box.appendChild(
         el("div", "mode-select")
@@ -519,6 +560,7 @@ const Table = (function () {
           })
         );
         box.appendChild(row);
+        if (def.cpuLevels && net.cpuCount > 0) box.appendChild(levelRow());
       }
       box.appendChild(optionButtons());
 

@@ -232,14 +232,17 @@
     return best;
   }
 
-  function cpuMove(s) {
+  // level: easy は少し先まで、hard はもっと先まで読む
+  function cpuMove(s, seat, level) {
+    const depth = level === "easy" ? 1 : level === "hard" ? 9 : 7;
+    const noise = level === "easy" ? 8 : 2;
     const max = s.turn === HOUNDS;
     let best = null;
     let bestVal = max ? -Infinity : Infinity;
     roleMoves(s, s.turn).forEach(function (m) {
       const t = copy(s);
       doMove(t, m);
-      const val = search(t, 7, -Infinity, Infinity) + Math.random() * 2;
+      const val = search(t, depth, -Infinity, Infinity) + Math.random() * noise;
       if (max ? val > bestVal : val < bestVal) {
         bestVal = val;
         best = m;
@@ -254,6 +257,7 @@
     max: 2,
     hidden: false,
     cpu: true,
+    cpuLevels: true, // CPU の強さを選べる
     cpuDelay: 800,
     rules:
       "<p>先に動く人が<b>🐕 猟犬（3びき）</b>、あとの人が<b>🐇 ウサギ（1ぴき）</b>。交代で、どれか1つを線にそってとなりの空いた点へ動かす（コマをタップ → 行き先をタップ）。</p><ul><li>猟犬はうしろ（左）にはもどれない。ウサギはどっちへでも動ける</li><li>ウサギが動けなくなったら、猟犬の勝ち</li><li>ウサギが猟犬全員より左へにげたら、ウサギの勝ち</li><li>猟犬が" +

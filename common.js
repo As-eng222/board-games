@@ -377,3 +377,38 @@ const Wins = (function () {
     },
   };
 })();
+
+// ---------- 色で呼ぶゲームの「名前」 ----------
+// かぶせ三目・リバーシ・将棋などは「黒」「赤」みたいに色で呼ぶ。そこに名前をつけておくと、
+// 「はなこ（黒）の勝ち！」と出て、勝った回数も名前で数えられる。ゲームごとにブラウザに覚えておく。
+const PlayerNames = (function () {
+  const KEY = "bg-side-names";
+  function load() {
+    try {
+      return JSON.parse(localStorage.getItem(KEY) || "{}");
+    } catch (e) {
+      return {};
+    }
+  }
+  function get(gameId, side) {
+    return ((load()[gameId] || {})[side] || "").trim();
+  }
+  function set(gameId, side, name) {
+    const all = load();
+    all[gameId] = all[gameId] || {};
+    all[gameId][side] = name.trim().slice(0, 10);
+    try {
+      localStorage.setItem(KEY, JSON.stringify(all));
+    } catch (e) {
+      // 保存できなくても遊べる
+    }
+  }
+  // 画面に出す呼び名。role: "cpu"（CP の色）/ "you"（CP と遊ぶときの人の色）/ なし（2人で遊ぶ）
+  function label(gameId, side, role) {
+    if (role === "cpu") return "CP（" + side + "）";
+    const name = get(gameId, side);
+    if (name) return name + "（" + side + "）";
+    return role === "you" ? side + "（あなた）" : side;
+  }
+  return { get: get, set: set, label: label };
+})();

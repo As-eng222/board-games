@@ -302,7 +302,9 @@
     return best;
   }
 
-  function cpuMove(s, seat) {
+  // level: easy は1手先だけ＋でたらめ多め、hard は1手深く読む
+  function cpuMove(s, seat, level) {
+    const noise = level === "easy" ? 12 : level === "hard" ? 1 : 3;
     if (s.removing) {
       // 取るコマ: 取ったあといちばんよくなるもの
       let best = null;
@@ -322,10 +324,12 @@
     }
     let best = null;
     let bestVal = -Infinity;
-    const depth = s.hand[0] + s.hand[1] > 10 || canFly(s, 0) || canFly(s, 1) ? 2 : 3;
+    let depth = s.hand[0] + s.hand[1] > 10 || canFly(s, 0) || canFly(s, 1) ? 2 : 3;
+    if (level === "easy") depth = 1;
+    if (level === "hard") depth += 1;
     fullMoves(s, seat).forEach(function (seq) {
       const t = play(s, seq);
-      const val = search(t, depth - 1, -Infinity, Infinity, seat) + Math.random() * 3;
+      const val = search(t, depth - 1, -Infinity, Infinity, seat) + Math.random() * noise;
       if (val > bestVal) {
         bestVal = val;
         best = seq[0];
@@ -340,6 +344,7 @@
     max: 2,
     hidden: false,
     cpu: true,
+    cpuLevels: true, // CPU の強さを選べる
     cpuDelay: 800,
     rules:
       "<p>1人9こずつのコマを、交代で盤の点（●）に1つずつ置く。</p><p>線の上に自分のコマが<b>3つ並んだら（ミル）</b>、相手のコマを1つ取れる。ミルの中のコマは、ほかに取れるのがないときだけ取れる。</p><p>9こ全部置いたら、コマを<b>線にそってとなりの空いた点</b>へ動かす（コマをタップ → 行き先をタップ）。動かしてミルができても1つ取れる。コマが3つになった人は、どこへでも飛べる。</p><p>相手のコマを<b>2つ</b>まで減らすか、相手が動けなくなったら勝ち。</p>",

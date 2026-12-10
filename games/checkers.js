@@ -300,12 +300,15 @@
     return best;
   }
 
-  function cpuMove(s, seat) {
+  // level: easy は1手先だけ＋でたらめ、hard は深く読む
+  function cpuMove(s, seat, level) {
+    const depth = level === "easy" ? 0 : level === "hard" ? 6 : 4;
+    const noise = level === "easy" ? 1.5 : 0.1;
     const moves = fullMoves(clone(s));
     let best = moves[0];
     let bestScore = -Infinity;
     for (const m of moves) {
-      const sc = search(m.after, 4, -Infinity, Infinity, seat) + Math.random() * 0.1;
+      const sc = search(m.after, depth, -Infinity, Infinity, seat) + Math.random() * noise;
       if (sc > bestScore) {
         bestScore = sc;
         best = m;
@@ -321,6 +324,7 @@
     max: 2,
     hidden: false,
     cpu: true,
+    cpuLevels: true, // CPU の強さを選べる
     cpuDelay: (s) => (s.chain >= 0 ? 600 : 800),
     rules:
       "<p>8×8 の盤の、色のこいマスだけを使う。1人12こ。先の人が🔴赤（下）、あとの人が⚫黒（上）。</p>" +

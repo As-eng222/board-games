@@ -486,7 +486,7 @@
   // 先手を選んでから始める
   function pickFirstAndStart() {
     gameCount++; // 予約中の CP の手を無効にする
-    const labels = MODES[modeKey].cpu ? ["あなた（赤）", "CP（青）"] : PLAYER_NAMES;
+    const labels = MODES[modeKey].cpu ? ["あなた（赤）", "CP（青）"] : PLAYER_NAMES.map((n) => PlayerNames.label("kabuse-sanmoku", n));
     askFirstPlayer(area, labels, function (first) {
       firstPlayer = first;
       newGame();
@@ -527,10 +527,9 @@
   }
 
   function playerLabel(player) {
-    if (MODES[modeKey].cpu && player === CPU_PLAYER) {
-      return PLAYER_NAMES[player] + "（CP）";
-    }
-    return PLAYER_NAMES[player];
+    // 名前をつけていれば「はなこ（赤）」（common.js の PlayerNames）
+    if (MODES[modeKey].cpu && player === CPU_PLAYER) return PlayerNames.label("kabuse-sanmoku", PLAYER_NAMES[player], "cpu");
+    return PlayerNames.label("kabuse-sanmoku", PLAYER_NAMES[player]);
   }
 
   // 手元のコマの列を作る
@@ -763,6 +762,7 @@
     name: "かぶせ三目",
     players: 2,
     kind: ["盤"], // 一覧の分類（盤・サイコロ・カード・パズル・わいわい）
+    sides: ["赤", "青"], // 色の呼び名（名前をつけられる）
     origin: "ゴブレットゴブラーズ",
     description: "大きいコマで小さいコマをかぶせられる三目並べ。CP とも遊べる",
     howToPlay: HOW_TO_PLAY,

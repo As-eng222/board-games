@@ -161,8 +161,13 @@
     return total;
   }
 
-  function cpuMove(s, seat) {
+  // level: easy は「でたらめさ」を大きく、hard はほぼなくす
+  function cpuMove(s, seat, level) {
     const N = s.N;
+    const noise = level === "hard" ? 0.5 : 3;
+    // やさしい: 3回に1回くらいは、石の近くのてきとうな所に置く
+    const careless = level === "easy" && Math.random() < 0.35;
+    const guard = level === "easy" ? 0.5 : level === "hard" ? 1.05 : 1; // 相手の並びをどれだけ止めにいくか
     if (s.moves === 0) return { type: "put", i: Math.floor(N / 2) * N + Math.floor(N / 2) };
     let best = -1;
     let bestScore = -Infinity;
@@ -176,7 +181,7 @@
       if (!near) continue;
       const attack = cellScore(s, i, seat);
       const defend = cellScore(s, i, 1 - seat);
-      const score = attack * 1.1 + defend + Math.random() * 3;
+      const score = careless ? Math.random() : attack * 1.1 + defend * guard + Math.random() * noise;
       if (score > bestScore) {
         bestScore = score;
         best = i;
@@ -191,6 +196,7 @@
     max: 2,
     hidden: false,
     cpu: true,
+    cpuLevels: true, // CPU の強さを選べる
     cpuDelay: 600,
     options: [
       {

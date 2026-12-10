@@ -395,7 +395,8 @@
     return sc + Math.random();
   }
 
-  function cpuMove(s, seat) {
+  // level: easy はすぐ分かる良し悪しだけ、normal は少し試す、hard はたくさん試す
+  function cpuMove(s, seat, level) {
     // 死に石を決めるとき（CPU 同士など）: アタリの石を死に石にしたまま数える
     if (s.phase === "mark") return { type: "count" };
     const n = s.N;
@@ -409,9 +410,18 @@
     }
     if (!cands.length) return { type: "pass" };
     cands.sort((x, y) => y.q - x.q);
+    if (level === "easy") {
+      const r0 = score(s);
+      const ahead0 = color === 0 ? r0.black > r0.white : r0.white > r0.black;
+      if (s.passes && ahead0) return { type: "pass" };
+      const pickE = cands[Math.floor(Math.random() * Math.min(5, cands.length))];
+      if (pickE.q < -5) return { type: "pass" };
+      return { type: "put", i: pickE.i };
+    }
     // 上から何手かを、でたらめ対局で試す（盤が大きいと時間がかかるので少なめ）
-    const top = cands.slice(0, n >= 13 ? 6 : 12);
-    const tries = n >= 13 ? 8 : 24;
+    const hard = level === "hard";
+    const top = cands.slice(0, n >= 13 ? (hard ? 8 : 5) : hard ? 12 : 8);
+    const tries = n >= 13 ? (hard ? 8 : 5) : hard ? 24 : 12;
     const maxMoves = n * n * 2;
     const margin = (r) => (color === 0 ? r.black - r.white - s.komi : r.white + s.komi - r.black);
     let best = top[0];
@@ -419,7 +429,7 @@
     const started = Date.now();
     for (const c of top) {
       // 考えすぎて画面が止まらんように、0.7秒たったらそこまでで決める
-      if (Date.now() - started > 700) break;
+      if (Date.now() - started > (hard ? 900 : 500)) break;
       let wins = 0;
       let sum = 0;
       for (let k = 0; k < tries; k++) {
@@ -451,6 +461,7 @@
     max: 2,
     hidden: false,
     cpu: true,
+    cpuLevels: true, // CPU の強さを選べる
     // 死に石を決めるときは、人が「これで数える」を押すまで CPU は待つ（CPU 同士ならすぐ数える）
     cpuDelay: (s) => (s.phase === "mark" ? null : 400),
     options: [

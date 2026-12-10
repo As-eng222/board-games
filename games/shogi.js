@@ -376,8 +376,9 @@
   }
 
   function who(side) {
-    if (!MODES[modeKey].cpu) return SIDE[side];
-    return SIDE[side] + (side === cpuSide ? "（CP）" : "（あなた）");
+    // 名前をつけていれば「はなこ（先手）」（common.js の PlayerNames）
+    if (!MODES[modeKey].cpu) return PlayerNames.label("shogi", SIDE[side]);
+    return PlayerNames.label("shogi", SIDE[side], side === cpuSide ? "cpu" : "you");
   }
 
   function pieceLabel(p) {
@@ -551,6 +552,7 @@
     name: "将棋",
     players: 2,
     kind: ["盤"], // 一覧の分類（盤・サイコロ・カード・パズル・わいわい）
+    sides: ["先手", "後手"], // 色の呼び名（名前をつけられる）
     description: "日本の将棋。持ち駒を打てる・成れる。CP とも遊べる",
     howToPlay: "",
     start: function (gameArea) {

@@ -204,8 +204,9 @@
   }
 
   function who(p) {
-    if (!MODES[modeKey].cpu) return NAMES[p];
-    return NAMES[p] + (p === cpuPlayer ? "（CP）" : "（あなた）");
+    // 名前をつけていれば「はなこ（黒）」（common.js の PlayerNames）
+    if (!MODES[modeKey].cpu) return PlayerNames.label("reversi", NAMES[p]);
+    return PlayerNames.label("reversi", NAMES[p], p === cpuPlayer ? "cpu" : "you");
   }
 
   function render() {
@@ -307,6 +308,7 @@
     name: "リバーシ",
     players: 2,
     kind: ["盤"], // 一覧の分類（盤・サイコロ・カード・パズル・わいわい）
+    sides: ["黒", "白"], // 色の呼び名（名前をつけられる）
     description: "はさんでひっくり返す。最後に自分の色が多いほうの勝ち。CP とも遊べる",
     howToPlay:
       '<p>相手のコマを自分のコマではさんで、自分の色にひっくり返すゲーム。最後に自分の色が多いほうの勝ち。</p><ul><li>黒から始める。自分の番には、相手のコマを1つ以上はさめるマスにだけ置ける（置けるマスに小さな点が出る）</li><li>縦・横・ななめに、まっすぐはさまれた相手のコマが全部ひっくり返る</li><li>置ける場所がないときはパス。2人とも置けなくなったら終わり</li><li>四すみは、とられにくい大事な場所</li></ul>',

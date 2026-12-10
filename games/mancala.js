@@ -180,15 +180,18 @@
     return best;
   }
 
-  function cpuMove(s, seat) {
+  // level: easy は1手先だけ、hard は深く読む
+  function cpuMove(s, seat, level) {
+    const depth = level === "easy" ? 0 : level === "hard" ? 9 : 6;
+    const noise = level === "easy" ? 6 : 0.5;
     let best = null;
     let bestScore = -Infinity;
     for (const p of legal(s.pits, seat)) {
       const r = sow(s.pits, seat, p);
       const score = r.end
         ? (r.pits[store(seat)] - r.pits[store(1 - seat)]) * 100
-        : search(r.pits, r.extra ? seat : 1 - seat, seat, 6, -Infinity, Infinity);
-      const noisy = score + Math.random() * 0.5;
+        : search(r.pits, r.extra ? seat : 1 - seat, seat, depth, -Infinity, Infinity);
+      const noisy = score + Math.random() * noise;
       if (noisy > bestScore) {
         bestScore = noisy;
         best = p;
@@ -203,6 +206,7 @@
     max: 2,
     hidden: false,
     cpu: true,
+    cpuLevels: true, // CPU の強さを選べる
     cpuDelay: 900,
     options: [
       {

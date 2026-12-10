@@ -208,7 +208,7 @@
 
   function pickFirstAndStart() {
     gameCount++;
-    const labels = setup.cpu ? ["あなた（赤）", "CP（青）"] : NAMES.slice(0, setup.players);
+    const labels = setup.cpu ? ["あなた（赤）", "CP（青）"] : NAMES.slice(0, setup.players).map((n) => PlayerNames.label("hoshitobi", n));
     askFirstPlayer(area, labels, function (first) {
       firstPlayer = first;
       newGame();
@@ -217,7 +217,8 @@
   }
 
   function label(player) {
-    return NAMES[player] + (setup.cpu && player === CPU_PLAYER ? "（CP）" : "");
+    // 名前をつけていれば「はなこ（赤）」（common.js の PlayerNames）
+    return PlayerNames.label("hoshitobi", NAMES[player], setup.cpu && player === CPU_PLAYER ? "cpu" : null);
   }
 
   function renderSetup() {
@@ -315,6 +316,7 @@
     name: "星とび",
     players: "2〜3",
     kind: ["盤"], // 一覧の分類（盤・サイコロ・カード・パズル・わいわい）
+    sides: ["赤", "青", "緑"], // 色の呼び名（名前をつけられる）
     origin: "ダイヤモンドゲーム（チャイニーズチェッカー）",
     description: "星形の盤で、コマをとびこえながら向かいの角まで全部運ぶ",
     howToPlay:

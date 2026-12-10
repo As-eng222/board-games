@@ -254,7 +254,16 @@
     return best;
   }
 
-  function cpuMove(s, seat) {
+  // level: easy は相手に取られるのをあまり気にしない、hard はよく気にする
+  function cpuMove(s, seat, level) {
+    const care = level === "easy" ? 2 : level === "hard" ? 11 : 9;
+    const noise = level === "easy" ? 8 : level === "hard" ? 0.5 : 2;
+    // やさしい: 3回に1回くらいは、てきとうに動かす
+    if (level === "easy" && Math.random() < 0.35) {
+      const all = allMoves(s.board, seat);
+      const m = all[Math.floor(Math.random() * all.length)];
+      return { type: "move", from: m.from, to: m.to };
+    }
     let best = null;
     let bestScore = -Infinity;
     const forward = seat === s.bottom ? -1 : 1; // 相手の陣地の向き
@@ -264,7 +273,7 @@
       const lose = bestCapture(b, 1 - seat);
       const [r0] = rc(m.from);
       const [r1] = rc(m.to);
-      let score = got * 10 - lose * 9 + Math.random() * 2;
+      let score = got * 10 - lose * care + Math.random() * noise;
       score += (r1 - r0) * forward * 0.15; // 少しずつ前へ
       if (score > bestScore) {
         bestScore = score;
@@ -280,6 +289,7 @@
     max: 2,
     hidden: false,
     cpu: true,
+    cpuLevels: true, // CPU の強さを選べる
     cpuDelay: 800,
     options: [
       {

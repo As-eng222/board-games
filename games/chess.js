@@ -354,8 +354,9 @@
   }
 
   function who(color) {
-    if (!MODES[modeKey].cpu) return COLOR_NAME[color];
-    return COLOR_NAME[color] + (color === cpuColor ? "（CP）" : "（あなた）");
+    // 名前をつけていれば「はなこ（白）」（common.js の PlayerNames）
+    if (!MODES[modeKey].cpu) return PlayerNames.label("chess", COLOR_NAME[color]);
+    return PlayerNames.label("chess", COLOR_NAME[color], color === cpuColor ? "cpu" : "you");
   }
 
   function render() {
@@ -502,6 +503,7 @@
     name: "チェス",
     players: 2,
     kind: ["盤"], // 一覧の分類（盤・サイコロ・カード・パズル・わいわい）
+    sides: ["白", "黒"], // 色の呼び名（名前をつけられる）
     description: "西洋の将棋。相手のキングを追いつめたら勝ち。CP とも遊べる",
     howToPlay: "",
     start: function (gameArea) {

@@ -227,7 +227,7 @@
 
   function pickFirstAndStart() {
     gameCount++;
-    const labels = MODES[modeKey].cpu ? ["あなた（赤）", "CP（青）"] : PLAYER_NAMES;
+    const labels = MODES[modeKey].cpu ? ["あなた（赤）", "CP（青）"] : PLAYER_NAMES.map((n) => PlayerNames.label("otimono-yonmoku", n));
     askFirstPlayer(area, labels, function (first) {
       firstPlayer = first;
       newGame();
@@ -236,7 +236,8 @@
   }
 
   function label(player) {
-    return PLAYER_NAMES[player] + (MODES[modeKey].cpu && player === CPU_PLAYER ? "（CP）" : "");
+    // 名前をつけていれば「はなこ（赤）」（common.js の PlayerNames）
+    return PlayerNames.label("otimono-yonmoku", PLAYER_NAMES[player], MODES[modeKey].cpu && player === CPU_PLAYER ? "cpu" : null);
   }
 
   function renderModeSelect() {
@@ -349,6 +350,7 @@
     name: "落ちもの四目",
     players: 2,
     kind: ["盤"], // 一覧の分類（盤・サイコロ・カード・パズル・わいわい）
+    sides: ["赤", "青"], // 色の呼び名（名前をつけられる）
     origin: "コネクトフォー（四目並べ）",
     description: "列を選ぶとコマが下まで落ちる。縦・横・斜めに4つ並べたら勝ち（3つ・5つも選べる）。CP とも遊べる",
     howToPlay:
