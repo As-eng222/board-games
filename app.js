@@ -113,12 +113,19 @@ function markFirstScreen(options) {
 //   ・最初の画面のまま → トランプの中の遊びならトランプの一覧へ、それ以外はゲームの一覧へ
 stepBackButton.addEventListener("click", function () {
   if (!current) return;
-  if (stepClicks > 0) startGame(current, currentOptions);
+  if (stepClicks > 0) {
+    // まちがって押したときのために、たしかめる（confirm = 「OK」「キャンセル」を出すブラウザの部品。Python の input("はい/いいえ") に近い）
+    if (!window.confirm("最初の画面にもどる？\n今のゲームはおしまいになるよ")) return;
+    startGame(current, currentOptions);
+  }
   else if (currentOptions.sub) startGame(current, {});
   else backButton.click();
 });
 
 backButton.addEventListener("click", function () {
+  // ゲームの中で何か選んだあとなら、たしかめてからもどる
+  if (stepClicks > 0 && !window.confirm("一覧にもどる？\n今のゲームはおしまいになるよ")) return;
+  stepClicks = 0;
   gameArea.dataset.game = "";
   if (Room.role === "host") Room.openGame(null);
   showMenu();
