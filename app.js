@@ -10,6 +10,15 @@ const gameTitle = document.getElementById("game-title");
 const gameArea = document.getElementById("game-area");
 const backButton = document.getElementById("back-button");
 const roomBox = document.getElementById("room-box");
+const stepBackButton = document.getElementById("step-back-button");
+const gameRules = document.getElementById("game-rules");
+
+// 「ひとつ前にもどる」のための記録
+// current … 今遊んでいるゲーム、currentOptions … 開いたときの options
+// stepClicks … ゲームを開いてから、画面の中で何回ボタンを押したか（0 なら最初の画面のまま）
+let current = null;
+let currentOptions = {};
+let stepClicks = 0;
 
 // 一覧を作る。
 // Python なら: for game in GAMES: ...
@@ -46,6 +55,12 @@ function showMenu() {
 // ゲームを始める。遊ぶ場所を空にして、そのゲームの start を呼ぶ。
 // options.sub … トランプのように、中でさらに遊びを選ぶゲームのとき、どれを開くか
 function startGame(game, options) {
+  current = game;
+  currentOptions = options || {};
+  stepClicks = 0;
+  // 子機は親機についていくだけなので、「ひとつ前」は出さない
+  stepBackButton.hidden = Room.role === "client";
+  showRules(game);
   gameTitle.textContent = game.name;
   gameTitle.title = game.origin ? "元になった遊び：" + game.origin : "";
   gameArea.innerHTML = "";
@@ -65,6 +80,43 @@ function startGame(game, options) {
   }
   game.start(gameArea, options || {});
 }
+
+// 遊び方（howToPlay が書いてあるゲームだけ）。タイトルの下に、開け閉めできる箱で出す
+function showRules(game) {
+  gameRules.innerHTML = "";
+  if (!game.howToPlay) return;
+  const box = makeElement("details", "how-to-play");
+  box.appendChild(makeElement("summary", "", "遊び方"));
+  const body = makeElement("div");
+  body.innerHTML = game.howToPlay;
+  box.appendChild(body);
+  gameRules.appendChild(box);
+}
+
+// 画面の中のボタンが押されたら数える（遊び方の箱を開け閉めしたのは数えない）
+gameArea.addEventListener(
+  "click",
+  function (event) {
+    if (event.target.closest("button") && !event.target.closest("details")) stepClicks++;
+  },
+  true // true = 中のボタンより先にここが呼ばれる（捕まえる順番の指定）
+);
+
+// トランプのように、中でさらに遊びを選ぶゲームが「ここが最初の画面だよ」と知らせる
+function markFirstScreen(options) {
+  currentOptions = options || {};
+  stepClicks = 0;
+}
+
+// ひとつ前にもどる
+//   ・ゲームの中で何か選んだあと → そのゲームの最初の画面（人数やモードを選ぶ画面）にもどる
+//   ・最初の画面のまま → トランプの中の遊びならトランプの一覧へ、それ以外はゲームの一覧へ
+stepBackButton.addEventListener("click", function () {
+  if (!current) return;
+  if (stepClicks > 0) startGame(current, currentOptions);
+  else if (currentOptions.sub) startGame(current, {});
+  else backButton.click();
+});
 
 backButton.addEventListener("click", function () {
   gameArea.dataset.game = "";

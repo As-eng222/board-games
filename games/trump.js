@@ -178,6 +178,7 @@ const Cards = (function () {
   let running = null;
 
   function showList(area) {
+    if (typeof markFirstScreen === "function") markFirstScreen({}); // 一覧が最初の画面
     if (running) running.stop();
     running = null;
     area._trumpToken = null;
@@ -203,6 +204,8 @@ const Cards = (function () {
   function playOne(area, game) {
     if (running) running.stop();
     running = null;
+    // ここがこの遊びの最初の画面（「ひとつ前にもどる」でここにもどれるように知らせる）
+    if (typeof markFirstScreen === "function") markFirstScreen({ sub: game.id });
     if (typeof Room !== "undefined" && Room.role === "host") Room.openGame("trump", game.id); // 子機も同じ遊びへ
     area.innerHTML = "";
     const top = makeElement("div", "trump-top");
@@ -218,7 +221,15 @@ const Cards = (function () {
     const token = {};
     area._trumpToken = token;
     if (game.start) {
-      // ソリティアのように、自分で画面を作る遊び
+      // ソリティアのように、自分で画面を作る遊び（遊び方は rules に書いてあれば出す）
+      if (game.rules) {
+        const d = makeElement("details", "how-to-play");
+        d.appendChild(makeElement("summary", "", "遊び方"));
+        const body = makeElement("div");
+        body.innerHTML = game.rules;
+        d.appendChild(body);
+        area.insertBefore(d, box);
+      }
       game.start(box);
       return;
     }

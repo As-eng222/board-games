@@ -663,15 +663,6 @@
     return buttons;
   }
 
-  function renderHowToPlay() {
-    const rules = makeElement("details", "how-to-play");
-    rules.appendChild(makeElement("summary", "", "遊び方"));
-    const body = makeElement("div");
-    body.innerHTML = HOW_TO_PLAY;
-    rules.appendChild(body);
-    return rules;
-  }
-
   // 始める前のモード選択画面
   // 盤の大きさ・コマの数を選ぶボタン
   function renderVariantSelect() {
@@ -716,7 +707,7 @@
     }
     area.appendChild(box);
     area.appendChild(makeElement("p", "mode-note", "CP と遊ぶときは、あなたが赤・CP が青。次の画面で先手を選べます。"));
-    area.appendChild(renderHowToPlay());
+    // 遊び方は app.js がタイトルの下に出す（howToPlay に書いてある）
   }
 
   // 画面を全部消して、state のとおりに描き直す
@@ -732,7 +723,7 @@
     area.appendChild(renderBoard());
     area.appendChild(renderHand(0));
     area.appendChild(renderButtons());
-    area.appendChild(renderHowToPlay());
+    // 遊び方は app.js がタイトルの下に出す（howToPlay に書いてある）
     // 勝負がついたら1回だけお祝い（CP に負けたときはざんねん）
     if (state.winner !== null && state.winner !== "draw" && !state.cheered) {
       state.cheered = true;

@@ -4073,3 +4073,12 @@ button.dm-tile { cursor: pointer; }
   0%, 70% { filter: none; }
   100% { filter: brightness(0.72); }
 }
+/* 一覧にもどる・ひとつ前にもどる */
+.play-nav {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.play-nav [hidden] {
+  display: none;
+}
