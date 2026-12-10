@@ -1072,7 +1072,7 @@
     const change = makeElement("div", "buttons");
     const cb = makeElement("button", "small-button", net.role === "local" ? "人数を変える" : "オンラインをやめる");
     cb.addEventListener("click", function () {
-      if (confirm("今のゲームをやめますか？")) leaveOnline();
+      askConfirm(net.role === "local" ? "人数を変える？\n今のゲームはおしまいになるよ" : "オンラインをやめる？\n今のゲームはおしまいになるよ", leaveOnline);
     });
     change.appendChild(cb);
     area.appendChild(change);

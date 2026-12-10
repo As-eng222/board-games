@@ -303,8 +303,11 @@
     buttons.appendChild(undoButton);
     const newButton = makeElement("button", "small-button", "新しく配る");
     newButton.addEventListener("click", function () {
-      newGame();
-      render();
+      // 新しく配ると今のならびは消えるので、ポップアップでたしかめてから
+      askConfirm("新しく配る？\n今のならびはおしまいになるよ", function () {
+        newGame();
+        render();
+      });
     });
     buttons.appendChild(newButton);
     area.appendChild(buttons);

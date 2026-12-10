@@ -464,7 +464,9 @@
       fl.addEventListener("click", () => turn(flip));
       const give = makeElement("button", "small-button", "あきらめる");
       give.addEventListener("click", function () {
-        if (confirm("このラウンドはあきらめますか？（宝石はもらえません）")) ctx.act({ type: "fail" });
+        askConfirm("このラウンドはあきらめる？\n（宝石はもらえんよ）", function () {
+          ctx.act({ type: "fail" });
+        }, "あきらめる");
       });
       tools.appendChild(rot);
       tools.appendChild(fl);

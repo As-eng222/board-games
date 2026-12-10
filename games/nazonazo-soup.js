@@ -143,10 +143,12 @@
     }
     const ans = makeElement("button", "small-button", s.showAnswer ? "答えをかくす" : "答えを見る（出題者）");
     ans.addEventListener("click", function () {
-      if (s.showAnswer || confirm("出題者だけ見てね。答えを出しますか？")) {
+      const flip = function () {
         s.showAnswer = !s.showAnswer;
         render();
-      }
+      };
+      if (s.showAnswer) flip();
+      else askConfirm("出題者だけ見てね。\n答えを出す？", flip, "答えを見る");
     });
     tools.appendChild(ans);
     const next = makeElement("button", "small-button", "次の問題");

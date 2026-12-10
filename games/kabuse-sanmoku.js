@@ -470,17 +470,17 @@
       loser = other(CPU_PLAYER);
     }
     const name = PLAYER_NAMES[loser];
-    if (confirm(name + "が投了（降参）しますか？")) {
+    askConfirm(name + "が投了（降参）する？", function () {
       endGame(other(loser), null, name + "が投了しました");
       render();
-    }
+    }, "投了する");
   }
 
   function draw() {
-    if (confirm("引き分けにしますか？")) {
+    askConfirm("引き分けにする？", function () {
       endGame("draw", null, "");
       render();
-    }
+    });
   }
 
   // 先手を選んでから始める
@@ -658,7 +658,11 @@
       buttons.appendChild(againButton);
     }
     const modeButton = makeElement("button", "small-button", "モードを変える");
-    modeButton.addEventListener("click", backToModes);
+    modeButton.addEventListener("click", function () {
+      // ゲームの途中なら、ポップアップでたしかめてから
+      if (state.winner === null) askConfirm("モードを変える？\n今のゲームはおしまいになるよ", backToModes);
+      else backToModes();
+    });
     buttons.appendChild(modeButton);
     return buttons;
   }

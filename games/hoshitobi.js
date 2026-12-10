@@ -296,9 +296,14 @@
     }
     const modeButton = makeElement("button", "small-button", "モードを変える");
     modeButton.addEventListener("click", function () {
-      gameCount++;
-      setup = null;
-      render();
+      const change = function () {
+        gameCount++;
+        setup = null;
+        render();
+      };
+      // ゲームの途中なら、ポップアップでたしかめてから
+      if (state.winner === null) askConfirm("モードを変える？\n今のゲームはおしまいになるよ", change);
+      else change();
     });
     buttons.appendChild(modeButton);
     area.appendChild(buttons);

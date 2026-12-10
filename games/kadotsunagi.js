@@ -183,12 +183,13 @@
   }
 
   function giveUp() {
-    if (!confirm(NAMES[state.current] + "はもう置かずにおしまいにしますか？")) return;
-    state.out[state.current] = true;
-    state.piece = null;
-    state.shape = null;
-    nextPlayer();
-    render();
+    askConfirm(NAMES[state.current] + "は、もう置かずにおしまいにする？", function () {
+      state.out[state.current] = true;
+      state.piece = null;
+      state.shape = null;
+      nextPlayer();
+      render();
+    });
   }
 
   function leftCells(player) {
@@ -362,15 +363,19 @@
     const buttons = makeElement("div", "buttons");
     const again = makeElement("button", state.finished ? "big-button" : "small-button", "最初から");
     again.addEventListener("click", function () {
-      if (state.finished || confirm("最初からやり直しますか？")) {
-        pickFirstAndStart();
-      }
+      // ゲームの途中なら、ポップアップでたしかめてから
+      if (state.finished) pickFirstAndStart();
+      else askConfirm("最初からやり直す？\n今のゲームはおしまいになるよ", pickFirstAndStart);
     });
     buttons.appendChild(again);
     const modeButton = makeElement("button", "small-button", "人数を変える");
     modeButton.addEventListener("click", function () {
-      players = null;
-      render();
+      const change = function () {
+        players = null;
+        render();
+      };
+      if (state.finished) change();
+      else askConfirm("人数を変える？\n今のゲームはおしまいになるよ", change);
     });
     buttons.appendChild(modeButton);
     area.appendChild(buttons);

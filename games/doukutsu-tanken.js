@@ -341,7 +341,12 @@
 
     const change = makeElement("div", "buttons");
     const cb = makeElement("button", "small-button", "人数を変える");
-    cb.addEventListener("click", function () { count = null; render(); });
+    cb.addEventListener("click", function () {
+      const change = function () { count = null; render(); };
+      // ゲームの途中なら、ポップアップでたしかめてから
+      if (g.phase !== "end") askConfirm("人数を変える？\n今のゲームはおしまいになるよ", change);
+      else change();
+    });
     change.appendChild(cb);
     area.appendChild(change);
     area.appendChild(makeElement("p", "mode-note", "番のはじめに、持っている宝の数だけ油が減るよ。宝が多いと進みにくくなる。◆が多いほど深くて点数が高い宝（点数は帰るまでひみつ）。帰れんかった人の宝は、いちばん奥に3個ずつの山（×3）になって沈んで、次の回に拾えるよ。"));

@@ -491,19 +491,24 @@
       const resign = makeElement("button", "small-button", "投了する");
       resign.addEventListener("click", function () {
         const loser = MODES[modeKey].cpu ? 1 - cpuSide : state.pos.turn;
-        if (confirm(who(loser) + " が投了しますか？")) {
+        askConfirm(who(loser) + " が投了する？", function () {
           gameCount++;
           state.result = { winner: 1 - loser, text: who(loser) + " が投了。" };
           render();
-        }
+        }, "投了する");
       });
       buttons.appendChild(resign);
     }
     const modeButton = makeElement("button", "small-button", "モードを変える");
     modeButton.addEventListener("click", function () {
-      gameCount++;
-      modeKey = null;
-      render();
+      const change = function () {
+        gameCount++;
+        modeKey = null;
+        render();
+      };
+      // ゲームの途中なら、ポップアップでたしかめてから
+      if (!state.result) askConfirm("モードを変える？\n今のゲームはおしまいになるよ", change);
+      else change();
     });
     buttons.appendChild(modeButton);
     area.appendChild(buttons);

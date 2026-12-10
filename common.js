@@ -235,3 +235,37 @@ const Dice3D = (function () {
 
   return { make: make, row: row };
 })();
+
+// ---------- 確認のポップアップ ----------
+// askConfirm("最初からやり直す？", function () { ... }) で、画面のまん中に「OK」「キャンセル」の箱を出す。
+// OK を押したときだけ onOk を呼ぶ。キャンセルや、箱の外を押したら何もしない。
+// ブラウザの confirm() とちがって、アプリの見た目にそろえられる。
+// ただし confirm() のように「答えが出るまで待つ」ことはできないので、OK のあとの仕事は関数で渡す（コールバック）。
+function askConfirm(message, onOk, okLabel) {
+  const old = document.querySelector(".ask-layer");
+  if (old) old.remove();
+  const layer = makeElement("div", "ask-layer");
+  const box = makeElement("div", "ask-box");
+  box.appendChild(makeElement("p", "ask-text", message));
+  const row = makeElement("div", "ask-buttons");
+  const cancel = makeElement("button", "small-button", "キャンセル");
+  const ok = makeElement("button", "big-button", okLabel || "OK");
+  cancel.addEventListener("click", close);
+  ok.addEventListener("click", function () {
+    close();
+    onOk();
+  });
+  row.appendChild(cancel);
+  row.appendChild(ok);
+  box.appendChild(row);
+  layer.appendChild(box);
+  // 箱の外（うす暗いところ）を押してもキャンセル
+  layer.addEventListener("click", function (event) {
+    if (event.target === layer) close();
+  });
+  document.body.appendChild(layer);
+  ok.focus();
+  function close() {
+    layer.remove();
+  }
+}

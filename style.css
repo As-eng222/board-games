@@ -4211,3 +4211,38 @@ button.dm-tile { cursor: pointer; }
   .yt-sheet .yt-help { display: inline; margin-left: 6px; }
   .yt-pick { padding: 1px 0; }
 }
+
+/* ---------- 確認のポップアップ（common.js の askConfirm） ---------- */
+.ask-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(30, 20, 10, 0.45);
+  animation: ask-fade 0.15s ease-out;
+}
+.ask-box {
+  width: min(360px, 86vw);
+  background: white;
+  border-radius: 16px;
+  padding: 20px 20px 16px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35);
+  text-align: center;
+  animation: pop-in 0.2s ease-out;
+}
+.ask-text {
+  font-size: 1.1rem;
+  font-weight: bold;
+  margin: 0 0 16px;
+  white-space: pre-line; /* \n で改行できるように */
+}
+.ask-buttons {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+@keyframes ask-fade {
+  from { opacity: 0; }
+}
