@@ -4246,3 +4246,255 @@ button.dm-tile { cursor: pointer; }
 @keyframes ask-fade {
   from { opacity: 0; }
 }
+
+/* 取られたコマが消える動き（common.js の fadeOutIn） */
+.ghost-out {
+  position: absolute;
+  pointer-events: none;
+  z-index: 3;
+  animation: ghost-out 0.6s ease-in both;
+}
+@keyframes ghost-out {
+  0% { transform: scale(1); opacity: 1; filter: brightness(1.4); }
+  30% { transform: scale(1.25) rotate(-8deg); opacity: 1; }
+  100% { transform: scale(0.2) rotate(25deg) translateY(-30%); opacity: 0; }
+}
+
+/* =====================================================================
+   昔からあるゲーム（はさみ将棋・へびとはしご・チェッカー・海戦ゲーム・囲碁・ラミー）
+   ===================================================================== */
+
+/* ---- はさみ将棋（将棋の盤とコマをそのまま使う） ---- */
+.hs-board .sg-cell { aspect-ratio: 1 / 1.08; }
+.hs-board .sg-piece { position: relative; }
+.ghost-out.sg-piece { width: 82%; height: 88%; }
+
+/* ---- チェッカー（チェスの盤に、つやのある丸いコマ） ---- */
+.ck-piece {
+  position: relative;
+  width: 76%;
+  height: 76%;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.35), 0 4px 6px rgba(0, 0, 0, 0.4), inset 0 0 0 4px rgba(255, 255, 255, 0.18);
+}
+.ck-piece::after {
+  content: "";
+  position: absolute;
+  inset: 10%;
+  border-radius: 50%;
+  background: var(--gloss);
+  pointer-events: none;
+}
+.ck-red { background-color: #d9343f; }
+.ck-black { background-color: #2c2a29; }
+.ck-crown {
+  position: relative;
+  z-index: 1;
+  font-size: min(5vw, 3vh);
+  line-height: 1;
+}
+.ck-can { outline: 2px dashed rgba(255, 255, 255, 0.75); outline-offset: 2px; }
+.ch-cell .ghost-out.ck-piece { width: 76%; height: 76%; }
+.anim .ch-last .ck-piece { animation: none; }
+
+/* ---- 囲碁（五目並べの盤。はしの線ははみ出させない） ---- */
+.go-board { max-width: 480px; }
+.go-cell.go-top::before { background-size: 100% 1px, 1px 50%; background-position: center, center bottom; }
+.go-cell.go-bottom::before { background-size: 100% 1px, 1px 50%; background-position: center, center top; }
+.go-cell.go-left::before { background-size: 50% 1px, 1px 100%; background-position: right center, center; }
+.go-cell.go-right::before { background-size: 50% 1px, 1px 100%; background-position: left center, center; }
+.go-cell.go-top.go-left::before { background-size: 50% 1px, 1px 50%; background-position: right center, center bottom; }
+.go-cell.go-top.go-right::before { background-size: 50% 1px, 1px 50%; background-position: left center, center bottom; }
+.go-cell.go-bottom.go-left::before { background-size: 50% 1px, 1px 50%; background-position: right center, center top; }
+.go-cell.go-bottom.go-right::before { background-size: 50% 1px, 1px 50%; background-position: left center, center top; }
+.go-terr {
+  position: relative;
+  z-index: 1;
+  width: 34%;
+  height: 34%;
+  border-radius: 2px;
+}
+.go-terr-black { background: #222; }
+.go-terr-white { background: #fff; box-shadow: 0 0 0 1px #888; }
+.gm-cell .ghost-out.gm-stone { width: 86%; height: 86%; }
+
+/* ---- へびとはしご ---- */
+.sh-board {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  width: min(100%, 64vh);
+  margin: 8px auto;
+  border: 10px solid transparent;
+  border-radius: 10px;
+  background: linear-gradient(#fffdf7, #fffdf7) padding-box, var(--wood-dark) border-box;
+  box-shadow: var(--board-shadow);
+  box-sizing: border-box;
+}
+.sh-cell {
+  aspect-ratio: 1;
+  position: relative;
+  box-shadow: inset 0 -1px 2px rgba(0, 0, 0, 0.1);
+}
+.sh-c0.sh-t0, .sh-c1.sh-t3 { background: #fde7c6; }
+.sh-c0.sh-t1, .sh-c1.sh-t4 { background: #d9f0dd; }
+.sh-c0.sh-t2, .sh-c1.sh-t0 { background: #dbe9fb; }
+.sh-c0.sh-t3, .sh-c1.sh-t1 { background: #f8dce6; }
+.sh-c0.sh-t4, .sh-c1.sh-t2 { background: #fff6c9; }
+.sh-num {
+  position: absolute;
+  left: 6%;
+  top: 4%;
+  font-size: min(2.4vw, 0.8rem);
+  color: #6b5a44;
+  font-weight: bold;
+}
+.sh-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.sh-ladder line { stroke: #8a5a2b; stroke-width: 0.9; stroke-linecap: round; }
+.sh-ladder .sh-rung { stroke-width: 0.7; }
+.sh-ladder { filter: drop-shadow(0.3px 0.6px 0.4px rgba(0, 0, 0, 0.4)); }
+.sh-snake-body { fill: none; stroke-width: 2.6; stroke-linecap: round; }
+.sh-snake-stripe { fill: none; stroke-width: 0.8; stroke-dasharray: 1 1.6; stroke-linecap: round; stroke: rgba(255, 255, 255, 0.6); }
+.sh-snake { filter: drop-shadow(0.3px 0.8px 0.5px rgba(0, 0, 0, 0.4)); }
+.sh-snake-0 .sh-snake-body, .sh-snake-0 .sh-snake-head { stroke: #2f9e55; fill: #2f9e55; }
+.sh-snake-1 .sh-snake-body, .sh-snake-1 .sh-snake-head { stroke: #d9534f; fill: #d9534f; }
+.sh-snake-2 .sh-snake-body, .sh-snake-2 .sh-snake-head { stroke: #7b52c8; fill: #7b52c8; }
+.sh-snake-3 .sh-snake-body, .sh-snake-3 .sh-snake-head { stroke: #e08a1e; fill: #e08a1e; }
+.sh-snake-body { fill: none !important; }
+.sh-snake-eye { fill: #fff; }
+.sh-token {
+  position: absolute;
+  width: 6.4%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+.sh-ring { width: 8%; }
+
+/* ---- 海戦ゲーム ---- */
+.ks-side { margin: 6px auto; }
+.ks-grid {
+  display: grid;
+  width: min(100%, 52vh);
+  margin: 4px auto;
+  gap: 2px;
+  padding: 6px;
+  border-radius: 10px;
+  background: linear-gradient(160deg, #1d5f8a, #0f3d5e);
+  box-shadow: var(--board-shadow);
+  box-sizing: border-box;
+}
+.ks-small { width: min(70%, 30vh); }
+.ks-cell {
+  position: relative;
+  aspect-ratio: 1;
+  padding: 0;
+  border: none;
+  border-radius: 3px;
+  background: linear-gradient(160deg, rgba(120, 190, 235, 0.55), rgba(60, 130, 190, 0.55));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.ks-cell:disabled { opacity: 1; cursor: default; }
+.ks-ship { background: linear-gradient(160deg, #c9ced4, #8e959d); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.25); }
+.ks-reveal { opacity: 0.6; }
+.ks-sunk { background: linear-gradient(160deg, #6b3a2a, #3a1f16); }
+.ks-aim { cursor: crosshair; }
+@media (hover: hover) {
+  .ks-aim:hover, .ks-can:hover { background: rgba(255, 214, 64, 0.7); }
+}
+.ks-miss {
+  width: 26%;
+  height: 26%;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.85);
+}
+.ks-hit { font-size: min(4vw, 2.6vh); line-height: 1; }
+.ks-new-hit .ks-hit { animation: ks-boom 0.6s ease-out; }
+.ks-new-miss .ks-miss { animation: ks-splash 0.6s ease-out; }
+@keyframes ks-boom {
+  0% { transform: scale(0.2); filter: brightness(2); }
+  50% { transform: scale(1.6); }
+  100% { transform: scale(1); }
+}
+@keyframes ks-splash {
+  0% { transform: scale(3); opacity: 0; box-shadow: 0 0 0 6px rgba(255, 255, 255, 0.6); }
+  100% { transform: scale(1); opacity: 1; box-shadow: 0 0 0 0 rgba(255, 255, 255, 0); }
+}
+.ks-new-hit, .ks-new-miss { animation: land-ring 0.7s ease-out; z-index: 2; }
+.ks-fleet { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 2px 0; }
+.ks-fleet-ship { display: inline-flex; gap: 1px; }
+.ks-fleet-ship i { width: 10px; height: 10px; border-radius: 2px; background: #8e959d; }
+.ks-gone i { background: #c0392b; opacity: 0.5; }
+.ks-side .tb-label { text-align: center; }
+
+/* ---- ラミー ---- */
+.rm-field { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.rm-melds { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.rm-meld {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 6px;
+  border: none;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.12);
+}
+.rm-can { outline: 3px solid #f2b705; cursor: pointer; animation: rm-glow 1.2s ease-in-out infinite alternate; }
+@keyframes rm-glow { to { background: rgba(242, 183, 5, 0.35); } }
+.rm-by { font-size: 0.75rem; color: #e6f2ea; }
+
+/* ---- PCの横長の画面: 新しい盤も「盤を左・ほかを右」の2列に ---- */
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  .tb-play:has(> :is(.sg-board, .ch-board, .sh-board, .ks-side, .ks-placing)) {
+    display: grid;
+    grid-template-columns: auto minmax(280px, 400px);
+    justify-content: center;
+    align-items: start;
+    column-gap: 28px;
+    grid-auto-flow: row dense;
+  }
+  .tb-play:has(> :is(.sg-board, .ch-board, .sh-board, .ks-side, .ks-placing)) > * {
+    grid-column: 2;
+  }
+  .tb-play > :is(.sg-board, .ch-board, .sh-board, .ks-side:not(.ks-side-mine), .ks-placing) {
+    grid-column: 1;
+    grid-row: 1 / span 40;
+    margin: 0;
+  }
+  .tb-play:has(> :is(.sg-board, .ch-board, .sh-board, .ks-side, .ks-placing)) > .buttons {
+    flex-wrap: wrap;
+    margin: 8px 0;
+  }
+  .tb-play > :is(.sg-board, .ch-board, .sh-board) {
+    --fit: calc(100vh - 185px);
+  }
+  .tb-play > .sh-board,
+  .tb-play > .ch-board {
+    width: min(var(--fit), calc(100vw - 520px));
+    max-width: none;
+  }
+  .tb-play > .sg-board {
+    width: min(calc((var(--fit) - 12px) / 1.08), calc(100vw - 520px));
+  }
+  .tb-play > .sg-board .sg-piece { font-size: calc(var(--fit) / 22); }
+  .tb-play > .ks-side:not(.ks-side-mine) .ks-grid {
+    width: min(calc(100vh - 260px), calc(100vw - 520px));
+  }
+  .tb-play > .ks-side-mine .ks-grid { width: min(100%, 300px); }
+  .tb-play > .ks-placing { width: min(calc(100vh - 200px), calc(100vw - 520px)); }
+  .go-board { max-width: none; }
+  .ck-crown { font-size: calc(var(--fit) / 22); }
+  .sh-num { font-size: calc(var(--fit) / 60); }
+}

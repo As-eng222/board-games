@@ -269,3 +269,35 @@ function askConfirm(message, onOk, okLabel) {
     layer.remove();
   }
 }
+
+// ---------- コマがすっと動く・消える（盤のゲームで使う） ----------
+// slideFrom(コマ, 前のマス): コマを「前のマスにいた所」から今の場所まで、すっと動かして見せる。
+// 先に新しい場所に描いておいて、見た目だけ前の場所から動かす（FLIP というやりかた）。
+function slideFrom(piece, fromEl, ms) {
+  if (!piece || !fromEl || !piece.animate) return;
+  const a = fromEl.getBoundingClientRect();
+  const b = piece.getBoundingClientRect();
+  const dx = a.left + a.width / 2 - (b.left + b.width / 2);
+  const dy = a.top + a.height / 2 - (b.top + b.height / 2);
+  const base = getComputedStyle(piece).transform;
+  const keep = base && base !== "none" ? " " + base : "";
+  piece.animate(
+    [
+      { transform: "translate(" + dx + "px, " + dy + "px) scale(1.15)" + keep },
+      { transform: "translate(" + dx * 0.5 + "px, " + (dy * 0.5 - 8) + "px) scale(1.2)" + keep, offset: 0.5 },
+      { transform: "none" + keep },
+    ],
+    { duration: ms || 300, easing: "ease-in-out" }
+  );
+}
+
+// fadeOutIn(マス, クラス名, 文字): 取られたコマを、マスの上でしゅっと消して見せる（少しおくらせて出せる）
+function fadeOutIn(cell, className, text, delayMs) {
+  if (!cell) return;
+  const ghost = makeElement("span", "ghost-out " + className, text);
+  ghost.style.animationDelay = (delayMs || 0) + "ms";
+  cell.appendChild(ghost);
+  setTimeout(function () {
+    ghost.remove();
+  }, (delayMs || 0) + 700);
+}
