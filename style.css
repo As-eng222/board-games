@@ -4730,3 +4730,89 @@ button.dm-tile { cursor: pointer; }
   #play > #game-wins { overflow: visible; }
   .side-names[open] .side-names-inner { left: auto; right: 0; transform: none; }
 }
+
+/* =====================================================================
+   トランプのレイアウト（横に長くならず、PCではスクロールなしで入るように）
+   ===================================================================== */
+
+/* 神経衰弱: スマホは 8 列、広い画面は 13 列 × 4 段（トランプのならびと同じ形） */
+.shinkei-grid {
+  /* スマホ: 1段に8枚。のこりの段はまん中にそろえる（flex で折り返す） */
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  width: 100%;
+  margin: 8px auto;
+  box-sizing: border-box;
+}
+.shinkei-grid .tc { width: calc((100% - 30px) / 8); flex: none; }
+@media (min-width: 600px) {
+  .shinkei-grid .tc { width: calc((100% - 50px) / 13); }
+  .shinkei-grid {
+    /* 4段が画面の高さに入る幅（カードはたて:よこ = 7:5） */
+    width: min(100%, calc((100vh - 360px) * 2.3 + 70px));
+  }
+}
+
+/* ブラックジャック: みんなの手を格子にならべる */
+.bj-seats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  gap: 6px;
+}
+.bj-seats .bj-seat { margin: 0; background: rgba(0, 0, 0, 0.04); }
+.bj-seats .bj-seat.tb-now { background: #f6e3a1; }
+
+/* ソリティア: 画面の高さに合わせて、カードが大きくなりすぎんように */
+.solitaire {
+  max-width: calc((100vh - 230px) * 1);
+  margin: 0 auto;
+}
+.sol-cols { min-height: 0; }
+
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  /* 七並べ: 盤を左（高さいっぱい）、手札やボタンを右の2列に */
+  .tb-play:has(> .nanarabe-board) {
+    display: grid;
+    grid-template-columns: auto minmax(300px, 500px);
+    justify-content: center;
+    align-items: start;
+    column-gap: 24px;
+    grid-auto-flow: row dense;
+  }
+  .tb-play:has(> .nanarabe-board) > * { grid-column: 2; }
+  /* 右の列の手札は少し重ねて、1〜2段におさめる */
+  .tb-play:has(> .nanarabe-board) > .tc-row { gap: 0; }
+  .tb-play:has(> .nanarabe-board) > .tc-row .tc + .tc { margin-left: -6px; }
+  .tb-play > .nanarabe-board {
+    grid-column: 1;
+    grid-row: 1 / span 40;
+    margin: 0;
+    width: min(calc((100vh - 250px) * 2.3), calc(100vw - 640px));
+    box-sizing: border-box;
+  }
+  .tb-play > .nanarabe-board .tc-rank { font-size: calc((100vh - 200px) / 30); }
+  .tb-play > .nanarabe-board .tc-suit { font-size: calc((100vh - 200px) / 26); }
+  .tb-play:has(> .nanarabe-board) > .buttons { flex-wrap: wrap; margin: 8px 0; }
+}
+
+/* PC: 「これまでの流れ」が長くなっても画面がのびんように、3行ぶんで中だけスクロール */
+@media (min-width: 900px) {
+  .tb-play > .tb-log { max-height: 4.4em; overflow-y: auto; margin-top: 4px; }
+}
+
+/* PC のダウト: 場（左）と、手札・ボタン（右）の2列に */
+@media (min-width: 900px) and (min-aspect-ratio: 1/1) {
+  .tb-play:has(> .dt-center) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: 20px;
+    align-items: start;
+    grid-auto-flow: row dense;
+  }
+  .tb-play:has(> .dt-center) > * { grid-column: 2; }
+  .tb-play:has(> .dt-center) > .tb-seats,
+  .tb-play:has(> .dt-center) > .dt-center,
+  .tb-play:has(> .dt-center) > .tb-field { grid-column: 1; margin-top: 0; }
+  .tb-play:has(> .dt-center) > .status { grid-column: 1 / -1; }
+}

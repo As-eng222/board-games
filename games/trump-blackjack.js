@@ -151,6 +151,8 @@
     dealer.appendChild(Cards.row(v.dealer, {}));
     box.appendChild(dealer);
 
+    // みんなの手を、たてに長くならんように横にもならべる（.bj-seats は CSS で格子にする）
+    const seatsBox = makeElement("div", "bj-seats");
     v.order.forEach(function (i) {
       const line = makeElement("div", "bj-seat" + (i === v.current ? " tb-now" : ""));
       let head = v.names[i] + "（" + v.totals[i] + "）";
@@ -159,8 +161,9 @@
       if (v.results) head += " → " + RESULT[v.results[i]];
       line.appendChild(makeElement("p", "tb-label", head + "　通算 " + v.wins[i] + "勝" + v.losses[i] + "敗"));
       line.appendChild(Cards.row(v.hands[i], { small: true }));
-      box.appendChild(line);
+      seatsBox.appendChild(line);
     });
+    box.appendChild(seatsBox);
 
     const row = makeElement("div", "buttons");
     if (v.phase === "play" && ctx.seat === v.current) {
