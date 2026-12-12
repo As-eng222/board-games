@@ -106,8 +106,13 @@ const Table = (function () {
     };
     for (let i = 0; i < def.max; i++) {
       local.names.push(i === 0 && savedName() ? savedName() : "プレイヤー" + (i + 1));
-      local.cpu.push(false);
+      // 手札をかくすゲームは、この端末では「自分1人＋CPU」だけ（人どうしはオンラインで）
+      local.cpu.push(Boolean(def.hidden && def.cpu && i > 0));
     }
+    // 手札をかくすゲームで、この端末で遊べる形があるか（CPU がいるか、1人で遊べるか）
+    const soloOnly = Boolean(def.hidden);
+    const canLocal = !soloOnly || def.cpu || def.min === 1;
+    if (soloOnly && !def.cpu) local.count = 1;
 
     function alive() {
       if (isAlive()) return true;
@@ -431,8 +436,21 @@ const Table = (function () {
       box.appendChild(rulesBox());
       box.appendChild(optionButtons());
 
-      box.appendChild(el("h3", "tb-head", "この端末で交代して遊ぶ"));
-      if (def.max > def.min) {
+      if (!canLocal) {
+        box.appendChild(el("h3", "tb-head", "オンライン専用"));
+        box.appendChild(el("p", "mode-note", "かくしたカードを見せたらいけんゲームじゃけえ、みんなのスマホをつないで遊んでね"));
+      } else renderLocalSetup();
+      renderOnlineSetup();
+    }
+
+    function renderLocalSetup() {
+      box.appendChild(el("h3", "tb-head", !soloOnly ? "この端末で交代して遊ぶ" : def.cpu ? "この端末で CPU と遊ぶ" : "この端末で1人で遊ぶ"));
+      if (soloOnly) {
+        box.appendChild(
+          el("p", "mode-note", def.cpu ? "手札をかくすゲームじゃけえ、この端末は「自分1人＋CPU」。人どうしはオンラインで遊んでね" : "この端末では1人で遊べるよ。人どうしはオンラインで遊んでね")
+        );
+      }
+      if (def.max > def.min && !(soloOnly && !def.cpu)) {
         const row = el("div", "buttons");
         for (let n = def.min; n <= def.max; n++) {
           row.appendChild(
@@ -455,7 +473,10 @@ const Table = (function () {
           local.names[i] = input.value;
         });
         line.appendChild(input);
-        if (def.cpu) {
+        if (def.cpu && soloOnly) {
+          // 自分の席は人、ほかは CPU にきまり
+          line.appendChild(el("span", "small-button current", i === 0 ? "🙂 人" : "🤖 CPU"));
+        } else if (def.cpu) {
           line.appendChild(
             button("small-button" + (local.cpu[i] ? " current" : ""), local.cpu[i] ? "🤖 CPU" : "🙂 人", function () {
               local.cpu[i] = !local.cpu[i];
@@ -489,6 +510,9 @@ const Table = (function () {
         })
       );
 
+    }
+
+    function renderOnlineSetup() {
       if (def.min <= def.max && def.max >= 2) {
         box.appendChild(el("h3", "tb-head", "オンライン（スマホをつないで遊ぶ）"));
         if (def.hidden) box.appendChild(el("p", "mode-note", "手札は自分のスマホにだけ出るよ"));
