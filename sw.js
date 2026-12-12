@@ -56,6 +56,7 @@ const FILES = [
     "games/ludo.js",
     "games/backgammon.js",
     "games/hanafuda-koikoi.js",
+    "games/mahjong.js",
     "games/domino.js",
     "games/hasami-shogi.js",
     "games/hebi-hashigo.js",
