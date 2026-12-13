@@ -5145,3 +5145,85 @@ button.mj-tile { cursor: pointer; font-family: inherit; }
 .mj-hint-wait { padding-left: 0.6em; }
 .mj-hint-warn { color: #b0302a; font-weight: bold; }
 .mj-hint-safe { color: #1f7a3a; font-weight: bold; }
+
+/* 麻雀の演出 */
+.mj-announce {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 5;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  text-align: center;
+  padding: 2cqw 6cqw;
+  border-radius: 3cqw;
+  background: rgba(20, 20, 20, 0.78);
+  border: 0.8cqw solid var(--pc);
+  box-shadow: 0 0 6cqw var(--pc);
+  animation: mj-pop 1.7s ease-out both;
+}
+.mj-ev-who { color: #fff; font-size: 4cqw; font-weight: bold; white-space: nowrap; }
+.mj-ev-word {
+  font-size: 15cqw;
+  font-weight: 900;
+  line-height: 1.05;
+  color: #fff;
+  -webkit-text-stroke: 0.4cqw var(--pc);
+  text-shadow: 0 0 3cqw var(--pc), 0 0.6cqw 0 rgba(0, 0, 0, 0.5);
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+.mj-ev-riichi .mj-ev-word { color: #ffe27a; }
+.mj-ev-tsumo, .mj-ev-ron {
+  background: radial-gradient(circle, rgba(255, 70, 40, 0.95), rgba(120, 0, 0, 0.9));
+  border-color: #ffe27a;
+  box-shadow: 0 0 10cqw #ff7a3a, 0 0 0 100cqw rgba(255, 200, 80, 0.18);
+}
+.mj-ev-tsumo .mj-ev-word, .mj-ev-ron .mj-ev-word { font-size: 20cqw; color: #fff6c8; -webkit-text-stroke: 0.5cqw #b0201a; }
+@keyframes mj-pop {
+  0% { opacity: 0; transform: translate(-50%, -50%) scale(2.6) rotate(-8deg); }
+  14% { opacity: 1; transform: translate(-50%, -50%) scale(0.92) rotate(2deg); }
+  22% { transform: translate(-50%, -50%) scale(1.06) rotate(0deg); }
+  30%, 80% { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -50%) scale(1.15); }
+}
+.mj-shake { animation: mj-shake 0.5s 0.15s ease-in-out; }
+@keyframes mj-shake {
+  0%, 100% { transform: translate(0, 0); }
+  20% { transform: translate(-6px, 3px); }
+  40% { transform: translate(6px, -3px); }
+  60% { transform: translate(-4px, 2px); }
+  80% { transform: translate(4px, -1px); }
+}
+.mj-drop { animation: mj-drop 0.35s ease-out; }
+@keyframes mj-drop {
+  0% { transform: translateY(-120%) scale(1.3); opacity: 0; }
+  100% { transform: translateY(0) scale(1); opacity: 1; }
+}
+.mj-drop.mj-side { animation-name: mj-drop-side; }
+@keyframes mj-drop-side {
+  0% { transform: rotate(-90deg) translateX(120%) scale(1.3); opacity: 0; }
+  100% { transform: rotate(-90deg); opacity: 1; }
+}
+.mj-river .mj-side { box-shadow: 0 0 0 2px #ffe27a, 0 2px 0 #c9a56a; }
+.mj-result { animation: mj-result-in 0.5s ease-out both; }
+@keyframes mj-result-in {
+  0% { opacity: 0; transform: translateY(20px) scale(0.96); }
+  100% { opacity: 1; transform: none; }
+}
+.mj-yaku li { animation: mj-yaku-in 0.35s ease-out both; }
+@keyframes mj-yaku-in {
+  0% { opacity: 0; transform: translateX(-14px); }
+  100% { opacity: 1; transform: none; }
+}
+.mj-points-pop { animation: mj-points 0.6s ease-out both; }
+@keyframes mj-points {
+  0% { opacity: 0; transform: scale(2); }
+  60% { opacity: 1; transform: scale(0.95); }
+  100% { transform: scale(1); }
+}
+.mj-big {
+  background: linear-gradient(135deg, #fff3c4, #ffe08a 40%, #fff6d8);
+  box-shadow: 0 0 0 3px #e0a020, 0 0 24px rgba(240, 170, 30, 0.7);
+}
+.mj-big .mj-points { color: #b0201a; font-size: 1.5rem; }

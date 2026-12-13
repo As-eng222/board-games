@@ -545,6 +545,12 @@
     draw(s, s.dealer, false);
   }
 
+  // 目立たせたい出来事（リーチ・ポン・チー・カン・ツモ・ロン）を覚えておく。画面で大きく出す
+  function announce(s, seat, type) {
+    s.evN = (s.evN || 0) + 1;
+    s.event = { id: s.evN, seat: seat, type: type, step: s.step || 0 };
+  }
+
   function kanCount(s) {
     return s.kanBy.reduce((a, b) => a + b, 0);
   }
@@ -706,6 +712,7 @@
       s.riichi[seat] = s.firstGo[seat] && !s.callMade ? 2 : 1;
       s.ippatsu[seat] = true;
       s.riichiDeclare = seat;
+      announce(s, seat, "riichi");
     } else if (s.ippatsu[seat]) s.ippatsu[seat] = false;
     s.furitenTemp[seat] = false;
     if (s.firstGo[seat] && !s.callMade) s.firstWinds.push(kindOf(id));
@@ -779,6 +786,7 @@
     const deltas = [0, 0, 0, 0];
     const base = r.base;
     const isDealer = seat === s.dealer;
+    announce(s, seat, ctx.tsumo ? "tsumo" : "ron");
     if (ctx.tsumo) {
       for (let p = 0; p < 4; p++) {
         if (p === seat) continue;
@@ -924,6 +932,7 @@
       const tiles = hand.filter((id) => kindOf(id) === a.k);
       s.hands[seat] = hand.filter((id) => kindOf(id) !== a.k);
       s.melds[seat].push({ type: "ankan", tiles: tiles, from: seat });
+      announce(s, seat, "kan");
       s.kanBy[seat]++;
       s.doraCount++; // 暗槓はすぐ新しいドラ
       breakIppatsu(s);
@@ -968,6 +977,7 @@
     s.hands[seat].splice(s.hands[seat].indexOf(id), 1);
     const m = s.melds[seat].find((x) => x.type === "pon" && kindOf(x.tiles[0]) === k);
     m.type = "kakan";
+    announce(s, seat, "kan");
     m.tiles.push(id);
     s.kanBy[seat]++;
     s.pendingDora++; // 明槓・加槓のドラは、次に牌を捨てたあとにめくる
@@ -1030,6 +1040,7 @@
     pile[pile.length - 1].called = true;
     s.hands[caller] = s.hands[caller].filter((id) => o.tiles.indexOf(id) < 0);
     s.melds[caller].push({ type: o.type, tiles: o.tiles.concat([cl.id]), from: cl.from, called: cl.id });
+    announce(s, caller, o.type === "minkan" ? "kan" : o.type);
     breakIppatsu(s);
     s.claim = null;
     if (o.type === "minkan") {
@@ -1077,6 +1088,7 @@
       last: s.lastDiscard,
       aka: s.aka,
       handNo: s.handNo,
+      event: s.event || null,
       waitingFor: actors(s),
     };
     if (seat >= 0) {
@@ -1496,6 +1508,38 @@
     return row;
   }
 
+  const EV_WORD = { riichi: "リーチ", pon: "ポン", chi: "チー", kan: "カン", tsumo: "ツモ", ron: "ロン" };
+
+  // 「リーチ！」「ロン！」などを卓のまん中に大きく出す（1.7秒）
+  function showAnnounce(v, ui, table, me) {
+    const ev = v.event;
+    if (ui.evId === undefined) {
+      // 途中から見はじめたときは、前の出来事は出さない
+      ui.evId = ev ? ev.id : 0;
+      ui.evAt = 0;
+    }
+    if (!ev) return;
+    if (ui.evId !== ev.id) {
+      ui.evId = ev.id;
+      ui.evAt = Date.now();
+      if (typeof Sound !== "undefined") {
+        if (ev.type === "tsumo" || ev.type === "ron") {
+          const loser = v.result && v.result.from;
+          Sound.play(ev.seat === me ? "win" : loser === me ? "lose" : "goal");
+        } else Sound.play(ev.type === "riichi" ? "goal" : "card");
+      }
+    }
+    const passed = Date.now() - ui.evAt;
+    if (passed > 1700) return;
+    const d = (ev.seat - me + 4) % 4;
+    const box = makeElement("div", "mj-announce mj-ev-" + ev.type + " mj-p" + d);
+    box.style.animationDelay = -passed + "ms";
+    box.appendChild(makeElement("div", "mj-ev-who", v.names[ev.seat]));
+    box.appendChild(makeElement("div", "mj-ev-word", EV_WORD[ev.type] + "！"));
+    table.appendChild(box);
+    if (ev.type === "tsumo" || ev.type === "ron") table.classList.add("mj-shake");
+  }
+
   function render(v, ctx) {
     const box = ctx.box;
     const ui = ctx.ui;
@@ -1532,6 +1576,8 @@
     center.appendChild(dora);
     table.appendChild(center);
 
+    // 新しく捨てられた牌だけ、落ちてくる動きをつける
+    const dropKey = v.handNo + ":" + v.discards.reduce((a, d) => a + d.length, 0);
     // 自分から見た位置: 0=下（自分）1=右 2=上 3=左。位置ごとに色を決めて、名札・捨て牌の場所・風を同じ色にする
     const ROT = [0, -90, 180, 90];
     const playing = !v.over && v.phase !== "result";
@@ -1542,7 +1588,7 @@
       const river = makeElement("div", "mj-river");
       v.discards[p].forEach(function (x, i) {
         const isLast = v.last && v.last.seat === p && i === v.discards[p].length - 1 && v.phase !== "turn";
-        river.appendChild(tileEl(x.id, { aka: v.aka, side: x.riichi, dim: x.called, cls: isLast ? "mj-last" : "" }));
+        river.appendChild(tileEl(x.id, { aka: v.aka, side: x.riichi, dim: x.called, cls: isLast ? "mj-last" + (dropKey !== ui.dropKey ? " mj-drop" : "") : "" }));
       });
       wrap.appendChild(river);
       // まん中の箱のふちに「風」。リーチしたら、その前に点棒を置く
@@ -1574,6 +1620,8 @@
       }
       table.appendChild(c);
     }
+    ui.dropKey = dropKey;
+    showAnnounce(v, ui, table, me);
     box.appendChild(table);
 
     if (v.phase === "result" || v.over) {
@@ -1680,10 +1728,13 @@
   function renderResult(v, ctx) {
     const box = ctx.box;
     const r = v.result;
-    const panel = makeElement("div", "mj-result");
+    const panel = makeElement("div", "mj-result" + (r && r.type === "win" && (r.yakuman || r.base >= 2000) ? " mj-big" : ""));
+    // あがったときは「ロン！」の文字が出おわってから、結果を出す
+    const waitMs = r && r.type === "win" ? Math.max(0, 1500 - (Date.now() - (ctx.ui.resultAt || 0))) : 0;
+    panel.style.animationDelay = waitMs + "ms";
     if (!v.over && ctx.ui.resultKey !== v.handNo) {
       ctx.ui.resultKey = v.handNo;
-      if (typeof Sound !== "undefined" && r && r.type === "win") Sound.play(r.seat === v.me ? "win" : "card");
+      ctx.ui.resultAt = Date.now();
     }
     if (r && r.type === "win") {
       const hand = makeElement("div", "mj-hand mj-hand-result");
@@ -1700,11 +1751,15 @@
       const list = makeElement("ul", "mj-yaku");
       r.yaku.forEach(function (y) {
         if ((y[0] === "ドラ" || y[0] === "赤ドラ" || y[0] === "裏ドラ") && !y[1]) return;
-        list.appendChild(makeElement("li", "", y[0] + (r.yakuman ? "" : "　" + y[1] + "翻")));
+        const li = makeElement("li", "", y[0] + (r.yakuman ? "" : "　" + y[1] + "翻"));
+        li.style.animationDelay = waitMs + 350 + list.children.length * 220 + "ms";
+        list.appendChild(li);
       });
       panel.appendChild(list);
       const sum = r.yakuman ? r.limit : (r.limit ? r.han + "翻 " + r.limit : r.fu + "符 " + r.han + "翻");
-      panel.appendChild(makeElement("p", "mj-points", sum + "　" + r.points + "点" + (r.tsumo ? "（ツモ）" : "（" + v.names[r.from] + " から）")));
+      const pts = makeElement("p", "mj-points mj-points-pop", sum + "　" + r.points + "点" + (r.tsumo ? "（ツモ）" : "（" + v.names[r.from] + " から）"));
+      pts.style.animationDelay = waitMs + 450 + r.yaku.length * 220 + "ms";
+      panel.appendChild(pts);
     } else if (r) {
       if (r.type === "draw" && r.name === "流局") {
         panel.appendChild(makeElement("p", "mj-points", r.tenpai.length ? "テンパイ: " + r.tenpai.map((p) => v.names[p]).join("・") : "全員ノーテン"));
@@ -1744,7 +1799,9 @@
   const baseApply = apply;
   function applyWithNoop(s, a, seat) {
     if (a && a.type === "noop") return null;
-    return baseApply(s, a, seat);
+    const err = baseApply(s, a, seat);
+    if (!err) s.step = (s.step || 0) + 1;
+    return err;
   }
 
   const RULES = `
@@ -1764,7 +1821,12 @@
     hidden: true,
     cpu: true,
     cpuLevels: true,
-    cpuDelay: (s) => (s.phase === "result" || s.over ? null : s.phase === "claim" ? 350 : 700),
+    // CPU の考える時間。リーチや鳴きのすぐあとは、演出が見えるように長めに待つ
+    cpuDelay: function (s) {
+      if (s.phase === "result" || s.over) return null;
+      if (s.event && s.event.step === (s.step || 0) - 1) return 2000;
+      return s.phase === "claim" ? 700 : 1150;
+    },
     rules: RULES,
     options: [
       {
