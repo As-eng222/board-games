@@ -5227,3 +5227,4 @@ button.mj-tile { cursor: pointer; font-family: inherit; }
   box-shadow: 0 0 0 3px #e0a020, 0 0 24px rgba(240, 170, 30, 0.7);
 }
 .mj-big .mj-points { color: #b0201a; font-size: 1.5rem; }
+.soup-points { font-weight: bold; color: #7a4a10; margin-top: 4px; }

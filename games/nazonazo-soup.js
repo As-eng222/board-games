@@ -80,9 +80,120 @@
       hints: ["出かけた先が大事", "外を歩いたのはほんの少し"],
       answer: "家のとなりの駅から地下鉄に乗って、地下でつながった水族館に行ったから。",
     },
+
+    // ---------- むずかしい問題（質問しないと分からない） ----------
+    // points = 正解にいるポイント。出題者は、これが言えたら正解にしてね
+    {
+      level: "hard",
+      title: "電話に出ないので安心",
+      question: "おばあちゃんは、何度電話をかけても孫が出ないので、ほっとした。なぜ？",
+      hints: ["孫にとって、今日は大事な日だった", "電話に出られない場所にいるほうが安心だった", "そこでは「電源を切ってください」と言われる"],
+      answer: "孫はその日が受験の日だった。試験中は電話の電源を切る決まりなので、電話がつながらないのは、ちゃんと試験会場に着いて試験を受けているしるしだった。",
+      points: ["受験（試験）の日", "電話がつながらない＝ちゃんと会場にいる"],
+    },
+    {
+      level: "hard",
+      title: "晴れの日に家の中で傘",
+      question: "よく晴れた日、男の人は家の中で傘をひらいて、じっと立っていた。困っていることは何もない。なぜ？",
+      hints: ["雨とは関係ない", "それは男の人の仕事", "その傘は、光をはね返すためのもの"],
+      answer: "男の人は写真屋さんで、家の中のスタジオで写真をとっていた。傘は、雨よけではなく、ライトの光をはね返してやわらかくするための撮影用の傘だった。",
+      points: ["写真をとる仕事", "傘はライトの光をはね返す道具"],
+    },
+    {
+      level: "hard",
+      title: "同じ服を5着",
+      question: "女の子は、まったく同じ服を5着も買ってもらった。気に入ったから、ではない。なぜ？",
+      hints: ["自分がふだん着るためではない", "服がよごれることが、はじめから分かっていた", "テレビに関係がある"],
+      answer: "女の子はドラマに出る子役で、泥んこになる場面を何回もとり直すことになっていた。とり直すたびにきれいな同じ服に着がえる必要があった。",
+      points: ["ドラマ（撮影）に出る", "よごれる場面をとり直すたびに着がえる"],
+    },
+    {
+      level: "hard",
+      title: "後ろ向きで歩く",
+      question: "雪の日、男の子は家から公園まで、ずっと後ろ向きで歩いた。なぜ？",
+      hints: ["遊んでいる最中だった", "雪の上には何かが残る", "その向きを見て、だまされる人がいる"],
+      answer: "雪の中のかくれんぼをしていた。後ろ向きに歩くと、足あとが「公園から家へ帰った」ように見えるので、鬼に家のほうをさがさせて、自分は公園にかくれた。",
+      points: ["かくれんぼ（鬼ごっこ）", "足あとの向きで、鬼をだます"],
+    },
+    {
+      level: "hard",
+      title: "カギをかけずに安心",
+      question: "おばあさんは旅行に出かけるとき、わざと玄関のカギをかけなかった。そのほうが安心だった。なぜ？",
+      hints: ["家の中には、世話がいるものがいた", "となりの人がかかわっている", "となりの人は、家のカギを持っていない"],
+      answer: "飼っているネコのえさやりを、となりの人にたのんでいた。カギをわたしわすれたので、となりの人が入れるように、カギをあけておいた。",
+      points: ["ペット（生き物）の世話", "となりの人が入れるように"],
+    },
+    {
+      level: "hard",
+      title: "わざとこがした",
+      question: "料理の上手なお父さんが、ホットケーキをわざとまっ黒にこがした。なぜ？",
+      hints: ["お父さんが、こげたのを食べたかったわけではない", "家族のだれかが落ちこんでいた", "同じにしたかった"],
+      answer: "はじめてホットケーキを作った娘が、こがしてしまって落ちこんでいた。お父さんは自分のもこがして、「こげたのもおいしいね」と2人で同じのを食べた。",
+      points: ["子どもがこがして落ちこんでいた", "同じにして元気づけるため"],
+    },
+    {
+      level: "hard",
+      title: "さかさまのほうき",
+      question: "お客さんが来ているあいだ、お母さんは台所でほうきをさかさまに立てておいた。そうじはしていない。なぜ？",
+      hints: ["昔からある、おまじない", "お客さんに関係がある", "お客さんがなかなか帰らない"],
+      answer: "長くいるお客さんに早く帰ってほしいときの、昔からの「ほうきをさかさまに立てる」おまじないをしていた。",
+      points: ["おまじない", "お客さんに早く帰ってほしい"],
+    },
+    {
+      level: "hard",
+      title: "同じ本を2冊",
+      question: "男の人は、同じ本を2冊買って、1冊はすぐにページを切りはなしてしまった。なぜ？",
+      hints: ["読むためではない", "かべに関係がある", "紙には表と裏がある"],
+      answer: "本の中の大きな地図を、かべにはりたかった。1冊だと紙の裏側のページがはれないので、2冊買って表側と裏側の両方のページを切りとってならべた。",
+      points: ["かべにはる（地図や絵）", "裏のページもはるために2冊"],
+    },
+    {
+      level: "hard",
+      title: "新しい消しゴムを半分",
+      question: "テストの日の朝、男の子は買ったばかりの消しゴムをカッターで半分に切った。なぜ？",
+      hints: ["自分が使いやすくするためではない", "教室のだれかが困っていた", "半分は自分のものではなくなった"],
+      answer: "となりの席の子が消しゴムをわすれて困っていたので、半分に切って分けてあげた。",
+      points: ["だれかが消しゴムをわすれた", "半分あげた"],
+    },
+    {
+      level: "hard",
+      title: "水族館で床ばかり",
+      question: "男の人は水族館で、水そうではなく、ずっと床ばかり見ていた。それでも魚をたくさん見られて大満足だった。なぜ？",
+      hints: ["魚を見ていなかったわけではない", "見る向きがちがう", "足の下"],
+      answer: "その水族館には、床がガラスになっていて、下の水そうを上から見られる通路があった。男の人は足の下を泳ぐエイや魚を見ていた。",
+      points: ["床がガラス", "足の下の水そうを見ていた"],
+    },
+    {
+      level: "hard",
+      title: "白い紙だけの手紙",
+      question: "女の子は毎月、何も書いていない白い紙だけの手紙を、おじいちゃんに送っている。おじいちゃんはそれを楽しみにしている。なぜ？",
+      hints: ["本当は何か書いてある", "そのままでは見えない", "火（あたため）を使うと…"],
+      answer: "レモン汁で書いた「あぶり出し」の手紙だった。おじいちゃんがあたためると字がうかび上がる、2人だけのひみつの遊びだった。",
+      points: ["見えない字（あぶり出し）", "あたためると読める"],
+    },
+    {
+      level: "hard",
+      title: "入場券を買って帰る",
+      question: "男の人は動物園の入場券を買ったのに、中に入らずに帰った。とても満足していた。なぜ？",
+      hints: ["動物を見に来たのではない", "ほしかったのは入場券そのもの", "その日だけのもの"],
+      answer: "その日は動物園の記念日で、その日だけの特別なデザインの入場券が売られていた。男の人は入場券を集めていて、券を手に入れるのが目的だった。",
+      points: ["入場券がほしかった（集めている）", "その日だけの特別な券"],
+    },
+  ];
+
+  // level がない問題は「やさしい」
+  PUZZLES.forEach(function (p) {
+    if (!p.level) p.level = "easy";
+  });
+  const LEVELS = [
+    ["hard", "むずかしい"],
+    ["easy", "やさしい"],
+    ["all", "ぜんぶ"],
   ];
 
   let area;
+  let level = loadLevel();
+  let list; // 今の むずかしさの問題
   let order; // 出す順番（シャッフル）
   let index;
   let s; // 今の問題の状態
@@ -95,14 +206,45 @@
     return list;
   }
 
+  function loadLevel() {
+    try {
+      return localStorage.getItem("bg-soup-level") || "hard";
+    } catch (e) {
+      return "hard";
+    }
+  }
+
+  function chooseLevel(l) {
+    level = l;
+    try {
+      localStorage.setItem("bg-soup-level", l);
+    } catch (e) {
+      /* 保存できなくても遊べる */
+    }
+    list = PUZZLES.filter((p) => level === "all" || p.level === level);
+    order = shuffle(list.map(function (_, i) { return i; }));
+    index = 0;
+    newRound();
+  }
+
   function newRound() {
     s = { yes: 0, no: 0, other: 0, hints: 0, showAnswer: false, solved: false };
   }
 
   function render() {
     area.innerHTML = "";
-    const p = PUZZLES[order[index]];
-    area.appendChild(makeElement("p", "mode-note", "第 " + (index + 1) + " 問 / " + PUZZLES.length + " 問　「" + p.title + "」"));
+    const lv = makeElement("div", "buttons");
+    LEVELS.forEach(function (x) {
+      const b = makeElement("button", "small-button" + (level === x[0] ? " current" : ""), x[1]);
+      b.addEventListener("click", function () {
+        chooseLevel(x[0]);
+        render();
+      });
+      lv.appendChild(b);
+    });
+    area.appendChild(lv);
+    const p = list[order[index]];
+    area.appendChild(makeElement("p", "mode-note", "第 " + (index + 1) + " 問 / " + list.length + " 問　「" + p.title + "」" + (p.level === "hard" ? "（むずかしい）" : "")));
 
     const card = makeElement("div", "soup-card");
     card.appendChild(makeElement("p", "soup-question", p.question));
@@ -111,6 +253,7 @@
     }
     if (s.showAnswer) {
       card.appendChild(makeElement("p", "soup-answer", "答え: " + p.answer));
+      if (p.points) card.appendChild(makeElement("p", "soup-points", "正解にするポイント: " + p.points.join(" ／ ")));
     }
     area.appendChild(card);
 
@@ -153,7 +296,7 @@
     tools.appendChild(ans);
     const next = makeElement("button", "small-button", "次の問題");
     next.addEventListener("click", function () {
-      index = (index + 1) % PUZZLES.length;
+      index = (index + 1) % list.length;
       newRound();
       render();
     });
@@ -183,9 +326,7 @@
     howToPlay: "",
     start: function (gameArea) {
       area = gameArea;
-      order = shuffle(PUZZLES.map(function (_, i) { return i; }));
-      index = 0;
-      newRound();
+      chooseLevel(level);
       render();
     },
   });
