@@ -1272,6 +1272,190 @@
     return { type: "discard", id: d.id };
   }
 
+
+  // ---------- ヒント（自分の画面だけで計算する） ----------
+
+  function hintState(v) {
+    const dead = new Array(14).fill(-1);
+    v.dora.forEach((id, i) => (dead[4 + 2 * i] = id));
+    return {
+      dealer: v.dealer,
+      roundWind: v.roundWind,
+      riichi: [0, 0, 0, 0],
+      ippatsu: [false, false, false, false],
+      firstGo: [false, false, false, false],
+      callMade: true,
+      doraCount: v.dora.length,
+      dead: dead,
+      aka: v.aka,
+      hands: [[], [], [], []],
+      melds: v.melds,
+      discards: v.discards,
+    };
+  }
+
+  function seenFromView(v, handIds) {
+    const c = countsOf(handIds);
+    v.discards.forEach((pile) => pile.forEach((d) => c[kindOf(d.id)]++));
+    v.melds.forEach((ms, p) => ms.forEach((m) => m.tiles.forEach((id) => p !== v.me && c[kindOf(id)]++)));
+    v.melds[v.me].forEach((m) => m.tiles.forEach((id) => c[kindOf(id)]++));
+    v.dora.forEach((id) => c[kindOf(id)]++);
+    return c;
+  }
+
+  // 13枚の手で、待ちごとに「何点の手か」を調べる
+  function waitInfo(v, me, hand13) {
+    const fs = hintState(v);
+    fs.hands[me] = hand13;
+    const menzen = v.melds[me].every((m) => m.type === "ankan");
+    const seen = seenFromView(v, hand13);
+    return waitsOf(hand13, v.melds[me].length).map(function (k) {
+      fs.riichi[me] = v.riichi[me] ? 1 : 0;
+      const r = evaluateWin(fs, me, k * 4 + 3, { tsumo: false });
+      const left = Math.max(0, 4 - seen[k]);
+      let text;
+      if (r) {
+        const pts = up100(r.base * (me === v.dealer ? 6 : 4));
+        text = r.yaku.filter((y) => y[1] || r.yakuman).map((y) => (/ドラ/.test(y[0]) ? y[0] + y[1] : y[0])).join("・") + " → ロン " + pts + "点";
+        if (menzen && !v.riichi[me]) text += "（リーチでもっと高く）";
+      } else text = menzen && !v.riichi[me] ? "役なし → リーチすればあがれる" : "役なし（このままじゃあがれん）";
+      return { k: k, left: left, text: text };
+    });
+  }
+
+  // 今の手で、ねらえそうな役（だいたいの目安）
+  function yakuIdeas(v, me, handIds) {
+    const ideas = [];
+    const melds = v.melds[me];
+    const menzen = melds.every((m) => m.type === "ankan");
+    const kinds = handIds.map(kindOf);
+    melds.forEach((m) => m.tiles.forEach((id) => kinds.push(kindOf(id))));
+    const c = new Array(34).fill(0);
+    kinds.forEach((k) => c[k]++);
+    const fake = hintState(v);
+    const n = kinds.length;
+    const yao = kinds.filter(isYaochu).length;
+    const meldYao = melds.some((m) => m.tiles.some((id) => isYaochu(kindOf(id))));
+    if (!meldYao && yao <= 3) ideas.push(["断幺九（タンヤオ）", yao ? "1・9・字牌を あと" + yao + "枚 切る" : "今のまま 2〜8 だけでいける", 4 - yao]);
+    for (let k = 27; k < 34; k++) {
+      if (c[k] >= 2 && isYakuhai(fake, me, k)) ideas.push(["役牌 " + HONORS[k - 27], c[k] >= 3 ? "もうそろっとる！" : "2枚ある。もう1枚でそろう（ポンでも OK）", 5]);
+    }
+    if (menzen) {
+      const pairs = c.filter((x) => x >= 2).length;
+      if (pairs >= 4) ideas.push(["七対子（チートイツ）", "同じ牌2枚の組が " + pairs + "組（7組でできる）", pairs - 2]);
+      const yaoKinds = YAOCHU.filter((k) => c[k]).length;
+      if (yaoKinds >= 9) ideas.push(["国士無双（役満）", "1・9・字牌が " + yaoKinds + "種類（13種類でできる）", yaoKinds - 7]);
+    }
+    const suitCount = [0, 1, 2].map((su) => kinds.filter((k) => suitOf(k) === su).length);
+    const honors = kinds.filter(isHonor).length;
+    const main = Math.max.apply(null, suitCount);
+    const mainSuit = suitCount.indexOf(main);
+    if (main + honors >= n - 3 && main >= 7) {
+      const other = n - main - honors;
+      ideas.push([honors ? "混一色（ホンイツ）" : "清一色（チンイツ）", SUIT_CHAR[mainSuit] + "子 " + main + "枚" + (other ? "。ほかの色を あと" + other + "枚 切る" : ""), 6 - other]);
+    }
+    const sets = c.filter((x) => x >= 2).length;
+    if (sets >= 4 && c.filter((x) => x >= 3).length >= 1) ideas.push(["対々和（トイトイ）", "同じ牌の組が " + sets + "組", sets - 1]);
+    for (let su = 0; su < 3; su++) {
+      let have = 0;
+      for (let x = 0; x < 9; x++) if (c[su * 9 + x]) have++;
+      if (have >= 7) ideas.push(["一気通貫（イッツー）", SUIT_CHAR[su] + "子の1〜9のうち " + have + "種類ある", have - 4]);
+    }
+    for (let x = 0; x < 7; x++) {
+      let have = 0;
+      for (let su = 0; su < 3; su++) for (let d = 0; d < 3; d++) if (c[su * 9 + x + d]) have++;
+      if (have >= 7) {
+        ideas.push(["三色同順（サンショク）", x + 1 + "-" + (x + 2) + "-" + (x + 3) + " を3色で（" + have + "/9枚）", have - 4]);
+        break;
+      }
+    }
+    if (menzen) {
+      ideas.push(["立直（リーチ）", "鳴かずにテンパイしたら いつでもつく", 1]);
+      if (c.slice(27).every((x, i) => x < 2 || !isYakuhai(fake, me, 27 + i)) && !kinds.some((k) => c[k] >= 3)) {
+        ideas.push(["平和（ピンフ）", "順子（3・4・5 みたいな並び）だけで作って、両面待ちにする", 0]);
+      }
+    }
+    return ideas.sort((a, b) => b[2] - a[2]).slice(0, 5);
+  }
+
+  function computeHint(v, me) {
+    const handIds = (v.hand || []).concat(v.drawn !== null && v.drawn !== undefined ? [v.drawn] : []);
+    const mc = v.melds[me].length;
+    const c = countsOf(handIds);
+    const seen = seenFromView(v, handIds);
+    const h = { ideas: yakuIdeas(v, me, handIds), byKind: {}, best: [], waits: null };
+    const fake = hintState(v);
+    const riichiOthers = [0, 1, 2, 3].filter((p) => p !== me && v.riichi[p]);
+    if (handIds.length % 3 === 2) {
+      // 14枚：どれを切るか
+      h.now = shanten(c, mc);
+      const banned = v.turn ? v.turn.banned : [];
+      let list = [];
+      for (let k = 0; k < 34; k++) {
+        if (!c[k] || banned.indexOf(k) >= 0) continue;
+        const e = evalDiscard(c, k, mc, seen, true);
+        const dg = riichiOthers.reduce((a, p) => a + danger(fake, k, p, seen), 0);
+        h.byKind[k] = { sh: e.sh, uke: e.uke, danger: riichiOthers.length ? dg : null };
+        list.push({ k: k, sh: e.sh, uke: e.uke });
+      }
+      list.sort((a, b) => a.sh - b.sh || b.uke - a.uke);
+      h.list = list.slice(0, 3);
+      const top = list[0];
+      h.best = list.filter((x) => x.sh === top.sh && x.uke === top.uke).map((x) => x.k);
+      if (top.sh === 0) {
+        h.tenpaiCuts = list.filter((x) => x.sh === 0).slice(0, 3).map(function (x) {
+          const id = handIds.find((i) => kindOf(i) === x.k);
+          return { k: x.k, waits: waitInfo(v, me, handIds.filter((i) => i !== id)) };
+        });
+      }
+    } else {
+      h.now = shanten(c, mc);
+      if (h.now === 0) h.waits = waitInfo(v, me, handIds);
+    }
+    return h;
+  }
+
+  function hintPanel(v, h) {
+    const box = makeElement("div", "mj-hint");
+    const line = (cls, text) => box.appendChild(makeElement("p", cls, text));
+    line("mj-hint-now", h.now <= 0 ? "今：テンパイ！" : "今：" + h.now + "シャンテン（あと" + h.now + "枚 いい牌が来たらテンパイ）");
+    if (h.list && h.list.length) {
+      line(
+        "",
+        "おすすめ：" +
+          h.list
+            .map((x, i) => (i === 0 ? "★" : "") + tileName(x.k) + " を切る（" + (x.sh === 0 ? "テンパイ" : x.sh + "シャンテン") + "・待てる牌 " + x.uke + "枚）")
+            .join("　")
+      );
+      const dangerous = Object.keys(h.byKind).filter((k) => h.byKind[k].danger !== null && h.byKind[k].danger >= 5);
+      const safe = Object.keys(h.byKind).filter((k) => h.byKind[k].danger !== null && h.byKind[k].danger <= 0.5);
+      if (dangerous.length) line("mj-hint-warn", "⚠ リーチの人に当たりやすい：" + dangerous.map((k) => tileName(+k)).join(" "));
+      if (safe.length) line("mj-hint-safe", "🛡 守るなら（ほぼ安全）：" + safe.map((k) => tileName(+k)).join(" ") + " を切る");
+      else if (dangerous.length) line("mj-hint-safe", "🛡 ほぼ安全な牌はないよ。字牌や、リーチの人が捨てた牌に近いもの（スジ）が少しまし");
+    }
+    (h.tenpaiCuts || []).forEach(function (t) {
+      line("mj-hint-sub", tileName(t.k) + " を切ると テンパイ。待ち：");
+      t.waits.forEach((w) => line("mj-hint-wait", "・" + tileName(w.k) + "（のこり" + w.left + "枚）" + w.text));
+    });
+    if (h.waits) {
+      line("mj-hint-sub", "待ち：");
+      h.waits.forEach((w) => line("mj-hint-wait", "・" + tileName(w.k) + "（のこり" + w.left + "枚）" + w.text));
+    }
+    if (h.ideas.length) {
+      line("mj-hint-sub", "ねらえそうな役：");
+      h.ideas.forEach((x) => line("mj-hint-wait", "・" + x[0] + "：" + x[1]));
+    }
+    return box;
+  }
+
+  function loadHintPref() {
+    try {
+      return localStorage.getItem("bg-mj-hint") === "1";
+    } catch (e) {
+      return false;
+    }
+  }
+
   // ---------- 画面 ----------
 
   function tileEl(id, opt) {
@@ -1348,11 +1532,12 @@
     center.appendChild(dora);
     table.appendChild(center);
 
-    // 自分から見た位置: 0=下（自分）1=右 2=上 3=左
+    // 自分から見た位置: 0=下（自分）1=右 2=上 3=左。位置ごとに色を決めて、名札・捨て牌の場所・風を同じ色にする
     const ROT = [0, -90, 180, 90];
+    const playing = !v.over && v.phase !== "result";
     for (let d = 0; d < 4; d++) {
       const p = (me + d) % 4;
-      const wrap = makeElement("div", "mj-seat-wrap");
+      const wrap = makeElement("div", "mj-seat-wrap mj-p" + d + (p === v.current && playing ? " mj-turn" : ""));
       wrap.style.transform = "rotate(" + ROT[d] + "deg)";
       const river = makeElement("div", "mj-river");
       v.discards[p].forEach(function (x, i) {
@@ -1360,21 +1545,33 @@
         river.appendChild(tileEl(x.id, { aka: v.aka, side: x.riichi, dim: x.called, cls: isLast ? "mj-last" : "" }));
       });
       wrap.appendChild(river);
-      const tag = makeElement("div", "mj-wind" + (p === v.current && !v.over && v.phase !== "result" ? " mj-now" : "") + (v.riichi[p] ? " mj-ri" : ""));
-      tag.textContent = WIND[(p - v.dealer + 4) % 4] + " " + v.scores[p];
+      // まん中の箱のふちに「風」。リーチしたら、その前に点棒を置く
+      const tag = makeElement("div", "mj-wind");
+      tag.appendChild(makeElement("b", "", WIND[(p - v.dealer + 4) % 4]));
+      tag.appendChild(document.createTextNode(" " + v.scores[p]));
       wrap.appendChild(tag);
+      if (v.riichi[p]) wrap.appendChild(makeElement("div", "mj-stick"));
       table.appendChild(wrap);
     }
-    // 四すみ：名前・鳴いた牌・手の枚数（文字は回さない）
+    // 四すみの名札（文字は回さない）。自分は右下、右の人は右上、向かいは左上、左の人は左下
     const CORNER = ["mj-c-br", "mj-c-tr", "mj-c-tl", "mj-c-bl"];
-    for (let d = 1; d < 4; d++) {
+    const PLACE = ["あなた", "右", "向かい", "左"];
+    for (let d = 0; d < 4; d++) {
       const p = (me + d) % 4;
-      const c = makeElement("div", "mj-corner " + CORNER[d] + (p === v.current && v.phase === "turn" ? " mj-now" : ""));
-      c.appendChild(makeElement("div", "mj-name", (p === v.dealer ? "親 " : "") + v.names[p] + (v.riichi[p] ? " 🔸リーチ" : "")));
-      c.appendChild(makeElement("div", "mj-count", "手牌 " + v.handCounts[p] + "枚"));
-      const ms = makeElement("div", "mj-melds-small");
-      v.melds[p].forEach((m) => ms.appendChild(meldRow(v, m, p)));
-      c.appendChild(ms);
+      const c = makeElement("div", "mj-corner mj-p" + d + " " + CORNER[d] + (p === v.current && playing ? " mj-now" : ""));
+      const top = makeElement("div", "mj-plate-top");
+      top.appendChild(makeElement("span", "mj-wind-badge", WIND[(p - v.dealer + 4) % 4]));
+      if (p === v.dealer) top.appendChild(makeElement("span", "mj-oya", "親"));
+      top.appendChild(makeElement("span", "mj-place", PLACE[d]));
+      c.appendChild(top);
+      c.appendChild(makeElement("div", "mj-name", v.names[p]));
+      c.appendChild(makeElement("div", "mj-count", v.scores[p] + "点" + (d ? "・手牌" + v.handCounts[p] : "")));
+      if (v.riichi[p]) c.appendChild(makeElement("div", "mj-ri-badge", "リーチ中"));
+      if (d) {
+        const ms = makeElement("div", "mj-melds-small");
+        v.melds[p].forEach((m) => ms.appendChild(meldRow(v, m, p)));
+        c.appendChild(ms);
+      }
       table.appendChild(c);
     }
     box.appendChild(table);
@@ -1389,7 +1586,20 @@
     const head = makeElement("div", "mj-mine-head");
     head.appendChild(makeElement("span", "", (me === v.dealer ? "親 " : "") + v.names[me] + "（" + WIND[(me - v.dealer + 4) % 4] + "）" + (v.riichi[me] ? " 🔸リーチ中" : "")));
     if (v.waits && v.waits.length) head.appendChild(makeElement("span", "mj-waits", "待ち: " + v.waits.map(tileName).join(" ")));
+    if (ui.hint === undefined) ui.hint = loadHintPref();
+    const hb = makeElement("button", "small-button mj-hint-btn" + (ui.hint ? " current" : ""), ui.hint ? "💡 ヒントを消す" : "💡 ヒント");
+    hb.addEventListener("click", function () {
+      ui.hint = !ui.hint;
+      try {
+        localStorage.setItem("bg-mj-hint", ui.hint ? "1" : "0");
+      } catch (e) {
+        /* 保存できなくてもよい */
+      }
+      ctx.act({ type: "noop" });
+    });
+    head.appendChild(hb);
     mine.appendChild(head);
+    const hint = ui.hint && v.hand ? computeHint(v, me) : null;
     const handRow = makeElement("div", "mj-hand");
     const t = v.turn;
     const canPick = t && !t.inRiichi;
@@ -1398,7 +1608,9 @@
       let ok = canPick && t.banned.indexOf(k) < 0;
       if (ok && ui.riichi) ok = t.riichi.indexOf(id) >= 0;
       if (t && t.inRiichi) ok = id === v.drawn;
-      const cls = (extra || "") + (ok && ui.riichi ? " mj-glow" : "") + (ui.sel === id ? " mj-sel" : "") + (t && !ok ? " mj-off" : "");
+      let cls = (extra || "") + (ok && ui.riichi ? " mj-glow" : "") + (ui.sel === id ? " mj-sel" : "") + (t && !ok ? " mj-off" : "");
+      if (hint && t && ok && !ui.riichi && hint.best.indexOf(k) >= 0) cls += " mj-best";
+      if (hint && t && hint.byKind[k] && hint.byKind[k].danger !== null) cls += hint.byKind[k].danger >= 5 ? " mj-danger" : hint.byKind[k].danger <= 0.5 ? " mj-safe" : "";
       return tileEl(id, {
         aka: v.aka,
         cls: cls,
@@ -1423,6 +1635,7 @@
     v.melds[me].forEach((m) => handRow.appendChild(meldRow(v, m, me)));
     mine.appendChild(handRow);
     box.appendChild(mine);
+    if (hint) box.appendChild(hintPanel(v, hint));
 
     // ボタン
     const row = makeElement("div", "buttons mj-actions");
@@ -1539,6 +1752,7 @@
     <p><b>あがり</b>：14枚を「3枚のまとまり × 4 ＋ 同じ牌2枚」にする（七対子・国士無双も OK）。役が1つ以上いる。ドラは役ではないよ。</p>
     <p><b>自分の番</b>：牌を1枚ツモって、いらない牌を1枚捨てる。<b>捨てる牌は2回タップ</b>（1回目で少し上がる）。</p>
     <p><b>鳴き</b>：ほかの人の捨て牌で、ポン・チー（左の人＝上家からだけ）・カン・ロンができるときはボタンが出る。</p>
+    <p><b>💡ヒント</b>：手牌の上の「💡 ヒント」を押すと、おすすめの捨て牌（★）・待てる牌の数・リーチの人に危ない牌（⚠）と安全な牌（安）・ねらえそうな役・テンパイしたときの待ちと点数が出るよ。</p>
     <p><b>リーチ</b>：鳴いていない手でテンパイしたら「リーチ」→光った牌から切る。1000点を出して、そのあとはツモ切り。</p>
     <p>ルール：赤ドラ（選べる）・喰いタンあり・後づけあり・喰い替えなし・頭ハネ・一発・裏ドラ・カンドラ・槍槓・嶺上開花・海底・河底・流し満貫・途中流局（九種九牌・四風連打・四家立直・四開槓）・ノーテン罰符 3000点・飛びで終了・オーラスの親がトップならあがりやめ。</p>
     <p>役満の責任払い（パオ）・西入・ダブロン／トリロン・数え役満以外の複合役満の数え方のちがい などは入れていません。</p>`;
@@ -1581,7 +1795,7 @@
   };
 
   // テストで使えるように、中の部品も見えるところに置いておく
-  def._test = { evaluateWin, waitsOf, shanten, countsOf, decompose };
+  def._test = { evaluateWin, waitsOf, shanten, countsOf, decompose, computeHint };
 
   GAMES.push({
     id: "mahjong",
